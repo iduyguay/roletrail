@@ -78,39 +78,19 @@ export default function AuthScreen() {
           <span>roletrail</span>
         </a>
         <div className="auth-story-content">
-          <span className="eyebrow">A steadier way forward</span>
-          <h1>
-            Good work
-            <br />
-            starts with <em>good work.</em>
-          </h1>
-          <p>
-            Keep every possibility in view, and make your next move with a
-            little more clarity.
+          <p className="auth-story-title">
+            Keep track of <em>your applications.</em>
           </p>
-          <div className="auth-quote">
-            <span>“</span>
-            <p>
-              The right role is rarely found in one sitting. It’s found by
-              staying open, and staying with it.
-            </p>
-            <small>YOUR SEARCH, IN MOTION</small>
-          </div>
+          <p>Save roles, record interview notes, and see when to follow up.</p>
         </div>
-        <span className="auth-story-footer">
-          A thoughtful place for the in-between.
-        </span>
       </section>
       <section className="auth-panel">
         <div className="auth-form-wrap">
-          <span className="eyebrow">YOUR CAREER, YOUR PACE</span>
-          <h2>
-            {mode === "signin" ? "Welcome back." : "Start your next chapter."}
-          </h2>
+          <h1>{mode === "signin" ? "Sign in" : "Create an account"}</h1>
           <p className="auth-subtitle">
             {mode === "signin"
-              ? "Sign in to pick up where you left off."
-              : "Create an account and give your search some shape."}
+              ? "Sign in to your Roletrail workspace."
+              : "Create a workspace for your job search."}
           </p>
           <button
             className="google-button"
@@ -174,6 +154,7 @@ export default function AuthScreen() {
               : "Already have an account?"}{" "}
             <button
               type="button"
+              disabled={busy}
               onClick={() => {
                 setMode(mode === "signin" ? "signup" : "signin");
                 setError("");
@@ -183,9 +164,6 @@ export default function AuthScreen() {
             </button>
           </p>
         </div>
-        <span className="auth-legal">
-          By continuing, you agree to keep your search yours.
-        </span>
       </section>
     </main>
   );
