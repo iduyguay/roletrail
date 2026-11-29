@@ -795,18 +795,6 @@ function App() {
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(!firebaseConfigured);
   const [authError, setAuthError] = useState(false);
-  const [jobsReady, setJobsReady] = useState(!firebaseConfigured);
-  const [jobs, setJobs] = useState(readDemoJobs);
-  const [profile, setProfile] = useState(readDemoProfile);
-  const [activeStage, setActiveStage] = useState("All roles");
-  const [query, setQuery] = useState("");
-  const [showAddDialog, setShowAddDialog] = useState(false);
-  const [editingJob, setEditingJob] = useState(null);
-  const [showProfileDialog, setShowProfileDialog] = useState(false);
-  const [selectedNote, setSelectedNote] = useState(null);
-  const [selectedAnalysis, setSelectedAnalysis] = useState(null);
-  const [activeNav, setActiveNav] = useState("Overview");
-  const [appError, setAppError] = useState("");
 
   useEffect(() => {
     if (!firebaseConfigured) return undefined;
@@ -816,10 +804,9 @@ function App() {
       .then(({ observeAuth }) => {
         if (!active) return;
         unsubscribe = observeAuth((currentUser) => {
+          if (!active) return;
           setUser(currentUser);
           setAuthReady(true);
-          setJobsReady(!currentUser);
-          if (!currentUser) setJobs([]);
         });
       })
       .catch(() => {
@@ -831,58 +818,103 @@ function App() {
     };
   }, []);
 
+  if (authError)
+    return (
+      <main className="app-loading">
+        <div>
+          <p role="alert">
+            Sign-in could not start. Check your connection and try again.
+          </p>
+          <button
+            className="button button-primary"
+            type="button"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  if (firebaseConfigured && !authReady)
+    return <div className="app-loading">Opening your workspace…</div>;
+  if (firebaseConfigured && !user)
+    return (
+      <Suspense
+        fallback={<div className="app-loading">Opening your workspace…</div>}
+      >
+        <AuthScreen />
+      </Suspense>
+    );
+  return <Workspace key={user?.uid ?? "demo"} user={user} />;
+}
+
+function Workspace({ user }) {
+  const uid = user?.uid;
+  const [jobsReady, setJobsReady] = useState(!user);
+  const [profileReady, setProfileReady] = useState(!user);
+  const [jobs, setJobs] = useState(() => (user ? [] : readDemoJobs()));
+  const [profile, setProfile] = useState(() =>
+    user ? initialProfile : readDemoProfile(),
+  );
+  const [activeStage, setActiveStage] = useState("All roles");
+  const [query, setQuery] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [editingJob, setEditingJob] = useState(null);
+  const [showProfileDialog, setShowProfileDialog] = useState(false);
+  const [selectedNote, setSelectedNote] = useState(null);
+  const [selectedAnalysis, setSelectedAnalysis] = useState(null);
+  const [activeNav, setActiveNav] = useState("Overview");
+  const [appError, setAppError] = useState("");
+
   useEffect(() => {
-    if (!user) return undefined;
+    if (!uid) return undefined;
     let active = true;
-    let unsubscribe;
-    setJobsReady(false);
+    let unsubscribeJobs;
+    let unsubscribeProfile;
+
     import("./data/firestore.js")
-      .then(({ subscribeToJobs }) => {
+      .then(({ subscribeToJobs, subscribeToProfile }) => {
         if (!active) return;
-        unsubscribe = subscribeToJobs(
-          user.uid,
+        unsubscribeJobs = subscribeToJobs(
+          uid,
           (records) => {
+            if (!active) return;
             setJobs(records);
             setJobsReady(true);
-            setAppError("");
           },
           () => {
-            setAppError(
-              "Your roles could not be loaded. Check the Firestore rules in the project setup.",
-            );
+            if (!active) return;
+            setAppError("Your roles could not be loaded.");
             setJobsReady(true);
+          },
+        );
+        unsubscribeProfile = subscribeToProfile(
+          uid,
+          (savedProfile) => {
+            if (!active) return;
+            setProfile(savedProfile);
+            setProfileReady(true);
+          },
+          () => {
+            if (!active) return;
+            setAppError("Your skill profile could not be loaded.");
+            setProfileReady(true);
           },
         );
       })
       .catch(() => {
+        if (!active) return;
         setAppError("Firestore could not start. Check the project setup.");
         setJobsReady(true);
+        setProfileReady(true);
       });
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, [user]);
 
-  useEffect(() => {
-    if (!user) return undefined;
-    let active = true;
-    let unsubscribe;
-    import("./data/firestore.js")
-      .then(({ subscribeToProfile }) => {
-        if (!active) return;
-        unsubscribe = subscribeToProfile(
-          user.uid,
-          (savedProfile) => setProfile(savedProfile),
-          () => setAppError("Your skill profile could not be loaded."),
-        );
-      })
-      .catch(() => setAppError("Your skill profile could not be loaded."));
     return () => {
       active = false;
-      unsubscribe?.();
+      unsubscribeJobs?.();
+      unsubscribeProfile?.();
     };
-  }, [user]);
+  }, [uid]);
 
   useEffect(() => {
     if (!firebaseConfigured) saveDemoValue("roletrail-demo-jobs", jobs);
@@ -949,35 +981,8 @@ function App() {
     null,
   );
 
-  if (authError)
-    return (
-      <main className="app-loading">
-        <div>
-          <p role="alert">
-            Sign-in could not start. Check your connection and try again.
-          </p>
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={() => window.location.reload()}
-          >
-            Try again
-          </button>
-        </div>
-      </main>
-    );
-  if (firebaseConfigured && !authReady)
-    return <div className="app-loading">Opening your workspace…</div>;
-  if (firebaseConfigured && !user)
-    return (
-      <Suspense
-        fallback={<div className="app-loading">Opening your workspace…</div>}
-      >
-        <AuthScreen />
-      </Suspense>
-    );
-  if (firebaseConfigured && !jobsReady)
-    return <div className="app-loading">Loading your roles…</div>;
+  if (!jobsReady || !profileReady)
+    return <main className="app-loading">Loading your workspace…</main>;
 
   async function addJob(form) {
     const company = form.company.trim();
