@@ -47,6 +47,22 @@ The score measures phrase overlap. Roletrail normalizes case and accents, then c
 5. Create a Cloud Firestore database and deploy [`firestore.rules`](firestore.rules) with `firebase deploy --only firestore:rules`.
 6. Run `npm run dev`.
 
+## Local Firebase testing
+
+Install the Firebase CLI and Java 21. In one terminal, start the Authentication and Firestore emulators.
+
+```sh
+firebase emulators:start --only auth,firestore --project demo-roletrail
+```
+
+In another terminal, start Vite in emulator mode.
+
+```sh
+npm run dev -- --mode emulator
+```
+
+Use two test accounts to check that each sees its own roles and profile. Google sign-in uses the Authentication emulator’s test provider.
+
 ## Project checks
 
 Run `npm test` for the skill-matching tests and `npm run build` to produce the deployable site. Run `npm run preview` to check that build locally.
@@ -55,6 +71,10 @@ Run `npm test` for the skill-matching tests and `npm run build` to produce the d
 
 The interface follows the product and visual brief in [`docs/design-brief.md`](docs/design-brief.md). No external Figma file was supplied for this project.
 
-## Deployment
+## Deployment on Vercel
 
-The site is configured for static hosting with Netlify. Deploy with `npm run build` and publish the `dist` directory. Set the Firebase web configuration variables from [.env.example](.env.example) in the Netlify build environment. Add the deployed hostname to Firebase Authentication’s authorized domains and deploy the repository’s Firestore rules before testing account creation and cloud sync.
+1. Import the GitHub repository into Vercel and select the Vite framework preset.
+2. Set the Firebase web app variables from [.env.example](.env.example) in Vercel’s production environment. The build command is `npm run build` and the output directory is `dist`.
+3. Enable Email/Password and Google in Firebase Authentication. Add the Vercel hostname to the authorized domains list.
+4. Deploy [the Firestore rules](firestore.rules) to the same Firebase project and redeploy Vercel after any environment variable changes.
+5. On the live site, verify sign-in and save a role with each of two test accounts.

@@ -1,6 +1,9 @@
 import { initializeApp } from "firebase/app";
 
-const requiredConfig = {
+export const useFirebaseEmulators =
+  import.meta.env.DEV && import.meta.env.MODE === "emulator";
+
+const webConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
@@ -9,6 +12,15 @@ const requiredConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-export const firebaseConfigured = Object.values(requiredConfig).every(Boolean);
+const config = useFirebaseEmulators
+  ? {
+      apiKey: "demo-roletrail",
+      authDomain: "localhost",
+      projectId: "demo-roletrail",
+      appId: "demo-roletrail",
+    }
+  : webConfig;
 
-export const app = firebaseConfigured ? initializeApp(requiredConfig) : null;
+export const firebaseConfigured = Object.values(config).every(Boolean);
+
+export const app = firebaseConfigured ? initializeApp(config) : null;
