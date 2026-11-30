@@ -172,6 +172,7 @@ function JobDialog({ job, onClose, onSave }) {
       : "",
   }));
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   function update(event) {
     setForm((current) => ({
@@ -182,14 +183,19 @@ function JobDialog({ job, onClose, onSave }) {
 
   async function submit(event) {
     event.preventDefault();
+    if (saving) return;
     if (!form.company.trim() || !form.role.trim()) {
       setError("Add a company and role before saving.");
       return;
     }
+    setError("");
+    setSaving(true);
     try {
       await onSave(form);
     } catch {
-      return;
+      setError("This role could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -320,7 +326,11 @@ function JobDialog({ job, onClose, onSave }) {
             >
               Cancel
             </button>
-            <button className="button button-primary" type="submit">
+            <button
+              className="button button-primary"
+              type="submit"
+              disabled={saving}
+            >
               {job ? "Update role" : "Save role"}{" "}
               <Icon name="arrow" size={16} />
             </button>
@@ -335,6 +345,7 @@ function ProfileDialog({ skills, onClose, onSave }) {
   const [items, setItems] = useState(skills);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   function addSkill(event) {
     event.preventDefault();
@@ -354,14 +365,19 @@ function ProfileDialog({ skills, onClose, onSave }) {
   }
 
   async function save() {
+    if (saving) return;
     if (!items.length) {
       setError("Add at least one skill to calculate a match.");
       return;
     }
+    setError("");
+    setSaving(true);
     try {
       await onSave(items);
     } catch {
-      return;
+      setError("Your skills could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -447,6 +463,7 @@ function ProfileDialog({ skills, onClose, onSave }) {
             className="button button-primary"
             type="button"
             onClick={save}
+            disabled={saving}
           >
             Save skills <Icon name="arrow" size={16} />
           </button>
@@ -1009,19 +1026,14 @@ function Workspace({ user }) {
       type: "Full-time",
       url: form.url.trim(),
     };
-    try {
-      if (user) {
-        const { createJob } = await import("./data/firestore.js");
-        await createJob(user.uid, record);
-      } else {
-        setJobs((current) => [
-          { ...record, id: crypto.randomUUID() },
-          ...current,
-        ]);
-      }
-    } catch {
-      setAppError("This role could not be saved. Please try again.");
-      throw new Error("Could not save role");
+    if (user) {
+      const { createJob } = await import("./data/firestore.js");
+      await createJob(user.uid, record);
+    } else {
+      setJobs((current) => [
+        { ...record, id: crypto.randomUUID() },
+        ...current,
+      ]);
     }
     setActiveStage("All roles");
     setQuery("");
@@ -1046,22 +1058,17 @@ function Workspace({ user }) {
       description: form.description.trim(),
       followUp: form.followUp,
     };
-    try {
-      if (user) {
-        const { updateJob } = await import("./data/firestore.js");
-        await updateJob(user.uid, editingJob.id, changes);
-      } else {
-        setJobs((current) =>
-          current.map((job) =>
-            job.id === editingJob.id ? { ...job, ...changes } : job,
-          ),
-        );
-      }
-      setEditingJob(null);
-    } catch {
-      setAppError("This role could not be updated. Please try again.");
-      throw new Error("Could not update role");
+    if (user) {
+      const { updateJob } = await import("./data/firestore.js");
+      await updateJob(user.uid, editingJob.id, changes);
+    } else {
+      setJobs((current) =>
+        current.map((job) =>
+          job.id === editingJob.id ? { ...job, ...changes } : job,
+        ),
+      );
     }
+    setEditingJob(null);
   }
 
   async function changeStage(id, stage) {
@@ -1090,14 +1097,9 @@ function Workspace({ user }) {
   async function saveProfile(skills) {
     const nextProfile = { skills };
     if (user) {
-      try {
-        const { saveProfile: saveCloudProfile } =
-          await import("./data/firestore.js");
-        await saveCloudProfile(user.uid, skills);
-      } catch {
-        setAppError("Your skills could not be saved.");
-        throw new Error("Could not save skills");
-      }
+      const { saveProfile: saveCloudProfile } =
+        await import("./data/firestore.js");
+      await saveCloudProfile(user.uid, skills);
     }
     setProfile(nextProfile);
     setShowProfileDialog(false);
@@ -1105,13 +1107,9 @@ function Workspace({ user }) {
 
   async function saveNote({ note, followUp }) {
     if (user) {
-      try {
-        const { updateJob } = await import("./data/firestore.js");
-        await updateJob(user.uid, selectedNote.id, { note, followUp });
-        setSelectedNote(null);
-      } catch {
-        setAppError("Your note could not be saved.");
-      }
+      const { updateJob } = await import("./data/firestore.js");
+      await updateJob(user.uid, selectedNote.id, { note, followUp });
+      setSelectedNote(null);
       return;
     }
     setJobs((current) =>
@@ -1552,6 +1550,22 @@ function NoteDialog({ job, onClose, onSave }) {
   const [followUp, setFollowUp] = useState(
     /^\d{4}-\d{2}-\d{2}$/.test(job.followUp || "") ? job.followUp : "",
   );
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (saving) return;
+    setError("");
+    setSaving(true);
+    try {
+      await onSave({ note, followUp });
+    } catch {
+      setError("Your note could not be saved. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div
       className="dialog-backdrop"
@@ -1597,6 +1611,11 @@ function NoteDialog({ job, onClose, onSave }) {
             onChange={(event) => setFollowUp(event.target.value)}
           />
         </label>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="dialog-actions">
           <button
             className="button button-quiet"
@@ -1608,7 +1627,8 @@ function NoteDialog({ job, onClose, onSave }) {
           <button
             className="button button-primary"
             type="button"
-            onClick={() => onSave({ note, followUp })}
+            onClick={save}
+            disabled={saving}
           >
             Save note <Icon name="arrow" size={16} />
           </button>
