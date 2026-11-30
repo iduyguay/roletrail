@@ -594,6 +594,12 @@ function MatchDialog({ job, skills, onClose }) {
   );
 }
 
+function focusWorkspaceHeading(id) {
+  const heading = document.getElementById(id);
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: "start" });
+}
+
 function InsightsPanel({
   jobs,
   counts,
@@ -613,7 +619,9 @@ function InsightsPanel({
     <section className="insights-panel" aria-labelledby="insights-title">
       <div className="insights-heading">
         <div>
-          <h2 id="insights-title">Application insights</h2>
+          <h2 id="insights-title" tabIndex={-1}>
+            Application insights
+          </h2>
         </div>
         <span className="insights-total">{jobs.length} roles saved</span>
       </div>
@@ -875,6 +883,7 @@ function Workspace({ user }) {
   );
   const [activeStage, setActiveStage] = useState("All roles");
   const [query, setQuery] = useState("");
+  const [roleOrder, setRoleOrder] = useState("default");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
   const [showProfileDialog, setShowProfileDialog] = useState(false);
@@ -941,17 +950,35 @@ function Workspace({ user }) {
     if (!firebaseConfigured) saveDemoValue("roletrail-demo-profile", profile);
   }, [profile]);
 
-  const filteredJobs = useMemo(
-    () =>
-      jobs.filter((job) => {
-        const stageMatches =
-          activeStage === "All roles" || job.stage === activeStage;
-        const searchText =
-          `${job.role} ${job.company} ${job.location}`.toLowerCase();
-        return stageMatches && searchText.includes(query.toLowerCase().trim());
-      }),
-    [jobs, activeStage, query],
-  );
+  useEffect(() => {
+    if (activeNav === "Insights") focusWorkspaceHeading("insights-title");
+  }, [activeNav]);
+
+  const filteredJobs = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    const records = jobs.filter((job) => {
+      const stageMatches =
+        activeStage === "All roles" || job.stage === activeStage;
+      const searchText = [job.role, job.company, job.location]
+        .join(" ")
+        .toLowerCase();
+      return stageMatches && searchText.includes(search);
+    });
+
+    if (roleOrder === "company") {
+      records.sort((first, second) =>
+        first.company.localeCompare(second.company),
+      );
+    }
+    if (roleOrder === "follow-up") {
+      records.sort((first, second) => {
+        const firstDate = first.stage === "Closed" ? "" : first.followUp;
+        const secondDate = second.stage === "Closed" ? "" : second.followUp;
+        return (firstDate || "9999").localeCompare(secondDate || "9999");
+      });
+    }
+    return records;
+  }, [jobs, activeStage, query, roleOrder]);
 
   const counts = useMemo(
     () =>
@@ -1141,8 +1168,15 @@ function Workspace({ user }) {
         .catch(() => setAppError("Could not sign out. Try again."));
   }
 
+  function openWorkspaceSection(section) {
+    setActiveNav(section);
+    if (section === "Overview") focusWorkspaceHeading("overview-heading");
+    if (section === "My roles") focusWorkspaceHeading("roles-heading");
+    if (section === "Insights" && activeNav === "Insights")
+      focusWorkspaceHeading("insights-title");
+  }
+
   function openProfileSettings() {
-    setActiveNav("Settings");
     setShowProfileDialog(true);
   }
 
@@ -1171,7 +1205,9 @@ function Workspace({ user }) {
               className={`nav-item ${activeNav === label ? "active" : ""}`}
               type="button"
               key={label}
-              onClick={() => setActiveNav(label)}
+              aria-label={label}
+              aria-current={activeNav === label ? "location" : undefined}
+              onClick={() => openWorkspaceSection(label)}
             >
               <Icon name={icon} />
               <span>{label}</span>
@@ -1190,7 +1226,7 @@ function Workspace({ user }) {
               key={stage}
               onClick={() => {
                 setActiveStage(stage);
-                setActiveNav("My roles");
+                openWorkspaceSection("My roles");
               }}
             >
               <span className={`stage-dot dot-${stage.toLowerCase()}`} />
@@ -1203,6 +1239,7 @@ function Workspace({ user }) {
           <button
             className="nav-item settings-link"
             type="button"
+            aria-label="Settings"
             onClick={openProfileSettings}
           >
             <Icon name="settings" />
@@ -1289,7 +1326,7 @@ function Workspace({ user }) {
           <section className="welcome-row">
             <div>
               <p className="eyebrow">{formatToday()}</p>
-              <h1>
+              <h1 id="overview-heading" tabIndex={-1}>
                 Your search,
                 <br />
                 <em>in motion.</em>
@@ -1401,7 +1438,7 @@ function Workspace({ user }) {
             <div className="section-heading">
               <div>
                 <div className="eyebrow">The pipeline</div>
-                <h2 id="roles-heading">
+                <h2 id="roles-heading" tabIndex={-1}>
                   Your roles{" "}
                   <span className="section-count">
                     {String(filteredJobs.length).padStart(2, "0")}
@@ -1418,19 +1455,20 @@ function Workspace({ user }) {
                     placeholder="Search roles"
                   />
                 </label>
-                <button
-                  className="filter-button"
-                  type="button"
-                  aria-label="Show all roles"
-                  onClick={() => setActiveStage("All roles")}
-                >
-                  <span className="filter-lines">
-                    <i />
-                    <i />
-                    <i />
-                  </span>{" "}
-                  All stages
-                </button>
+                <div className="role-sort">
+                  <label className="visually-hidden" htmlFor="role-order">
+                    Sort roles
+                  </label>
+                  <select
+                    id="role-order"
+                    value={roleOrder}
+                    onChange={(event) => setRoleOrder(event.target.value)}
+                  >
+                    <option value="default">Default order</option>
+                    <option value="follow-up">Next follow-up</option>
+                    <option value="company">Company A–Z</option>
+                  </select>
+                </div>
               </div>
             </div>
             <div
@@ -1496,7 +1534,8 @@ function Workspace({ user }) {
                 className="text-button"
                 onClick={() => {
                   setActiveStage("All roles");
-                  setActiveNav("My roles");
+                  setQuery("");
+                  openWorkspaceSection("My roles");
                 }}
               >
                 View all roles <Icon name="arrow" size={15} />

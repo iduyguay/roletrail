@@ -893,36 +893,20 @@ a {
 .search-box input::placeholder {
   color: #aaa69c;
 }
-.filter-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 33px;
-  padding: 0 10px;
-  color: #77736a;
+.role-sort select {
+  min-height: 33px;
+  padding: 0 6px;
+  color: #58554d;
   border: 1px solid #e5e2d9;
   border-radius: 4px;
-  background: transparent;
-  cursor: pointer;
-  font-size: 9px;
+  background: #fffefa;
+  font: inherit;
+  font-size: 11px;
 }
-.filter-button:hover {
-  background: #f0ede5;
-}
-.filter-lines {
-  display: grid;
-  gap: 3px;
-  width: 11px;
-}
-.filter-lines i {
-  height: 1px;
-  background: #8f8b81;
-}
-.filter-lines i:nth-child(2) {
-  width: 7px;
-}
-.filter-lines i:nth-child(3) {
-  width: 4px;
+#overview-heading,
+#roles-heading,
+#insights-title {
+  scroll-margin-top: 76px;
 }
 .stage-tabs {
   display: flex;
