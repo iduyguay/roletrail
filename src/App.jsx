@@ -60,6 +60,9 @@ function Icon({ name, size = 18, strokeWidth = 1.8 }) {
         <path d="m13 6 6 6-6 6" />
       </>
     ),
+    note: (
+      <path d="M5 3h14a1 1 0 0 1 1 1v12l-5 5H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm10 18v-5h5M8 8h8m-8 4h8" />
+    ),
     dots: (
       <>
         <circle cx="5" cy="12" r="1" />
@@ -165,6 +168,48 @@ function saveDemoValue(key, value) {
   }
 }
 
+function Modal({
+  children,
+  className = "",
+  initialFocus,
+  labelledBy,
+  onClose,
+  saving,
+}) {
+  const dialogRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const opener = document.activeElement;
+    dialog.showModal();
+    if (initialFocus) dialog.querySelector(initialFocus)?.focus();
+    return () => {
+      dialog.close();
+      if (opener?.isConnected) opener.focus();
+      else document.getElementById("roles-heading")?.focus();
+    };
+  }, [initialFocus]);
+
+  function dismiss() {
+    if (!saving) onClose();
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="dialog-backdrop job-modal"
+      aria-labelledby={labelledBy}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClick={(event) => event.target === event.currentTarget && dismiss()}
+    >
+      <section className={`dialog ${className}`}>{children}</section>
+    </dialog>
+  );
+}
+
 function JobDialog({ job, onClose, onSave }) {
   const [form, setForm] = useState(() => ({
     company: job?.company || "",
@@ -180,24 +225,6 @@ function JobDialog({ job, onClose, onSave }) {
   }));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const dialogRef = useRef(null);
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    const opener = document.activeElement;
-    dialog.showModal();
-    dialog.querySelector('[name="role"]').focus();
-    return () => {
-      dialog.close();
-      if (opener?.isConnected) opener.focus();
-      else document.getElementById("roles-heading")?.focus();
-    };
-  }, []);
-
-  function dismiss() {
-    if (!saving) onClose();
-  }
-
   function update(event) {
     setForm((current) => ({
       ...current,
@@ -209,7 +236,7 @@ function JobDialog({ job, onClose, onSave }) {
     event.preventDefault();
     if (saving) return;
     if (!form.company.trim() || !form.role.trim()) {
-      setError("Add a company and role before saving.");
+      setError("Enter a role title and company.");
       event.currentTarget.elements[
         !form.role.trim() ? "role" : "company"
       ].focus();
@@ -227,147 +254,134 @@ function JobDialog({ job, onClose, onSave }) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="dialog-backdrop job-modal"
-      aria-labelledby="dialog-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        dismiss();
-      }}
-      onClick={(event) => event.target === event.currentTarget && dismiss()}
+    <Modal
+      labelledBy="dialog-title"
+      initialFocus='[name="role"]'
+      onClose={onClose}
+      saving={saving}
     >
-      <section className="dialog">
-        <div className="dialog-heading">
-          <div>
-            <span className="eyebrow">
-              {job ? "A detail worth keeping" : "A new possibility"}
-            </span>
-            <h2 id="dialog-title">{job ? "Edit this role" : "Save a role"}</h2>
-          </div>
+      <div className="dialog-heading">
+        <div>
+          <h2 id="dialog-title">{job ? "Edit role" : "Add role"}</h2>
+        </div>
+        <button
+          className="icon-button"
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          aria-label="Close dialog"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <form className="job-form" onSubmit={submit}>
+        <label>
+          Role title
+          <input
+            name="role"
+            value={form.role}
+            onChange={update}
+            placeholder="Product Designer"
+            aria-required="true"
+          />
+        </label>
+        <label>
+          Company
+          <input
+            name="company"
+            value={form.company}
+            onChange={update}
+            placeholder="Company name"
+            aria-required="true"
+          />
+        </label>
+        <div className="form-row">
+          <label>
+            Location
+            <input
+              name="location"
+              value={form.location}
+              onChange={update}
+              placeholder="Remote · Europe"
+            />
+          </label>
+          <label>
+            Salary range
+            <input
+              name="salary"
+              value={form.salary}
+              onChange={update}
+              placeholder="€70k–€90k"
+            />
+          </label>
+        </div>
+        <label className="description-label">
+          Job description
+          <textarea
+            name="description"
+            value={form.description}
+            onChange={update}
+            rows="5"
+            placeholder="Paste the role description here to see how it overlaps with your skills."
+          />
+          <span className="field-hint">
+            Roletrail checks the words in this text against your saved skills.
+          </span>
+        </label>
+        <label>
+          Job link
+          <input
+            name="url"
+            value={form.url}
+            onChange={update}
+            placeholder="https://"
+            inputMode="url"
+          />
+        </label>
+        <label>
+          Follow-up date
+          <input
+            name="followUp"
+            value={form.followUp}
+            onChange={update}
+            type="date"
+          />
+        </label>
+        <label>
+          Current stage
+          <select name="stage" value={form.stage} onChange={update}>
+            <option>Saved</option>
+            <option>Applied</option>
+            <option>Interview</option>
+            <option>Offer</option>
+            <option>Closed</option>
+          </select>
+        </label>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="dialog-actions">
           <button
-            className="icon-button"
+            className="button button-quiet"
             type="button"
-            onClick={dismiss}
-            aria-disabled={saving}
-            aria-label="Close dialog"
+            onClick={onClose}
+            disabled={saving}
           >
-            <Icon name="close" />
+            Cancel
+          </button>
+          <button
+            className="button button-primary"
+            type="submit"
+            disabled={saving}
+          >
+            {saving ? "Saving…" : job ? "Update role" : "Save role"}{" "}
+            <Icon name="arrow" size={16} />
           </button>
         </div>
-        <p className="dialog-intro">
-          Keep the useful details close. You can add notes and a follow-up
-          later.
-        </p>
-        <form className="job-form" onSubmit={submit}>
-          <label>
-            Role title
-            <input
-              name="role"
-              value={form.role}
-              onChange={update}
-              placeholder="Product Designer"
-              aria-required="true"
-            />
-          </label>
-          <label>
-            Company
-            <input
-              name="company"
-              value={form.company}
-              onChange={update}
-              placeholder="Company name"
-              aria-required="true"
-            />
-          </label>
-          <div className="form-row">
-            <label>
-              Location
-              <input
-                name="location"
-                value={form.location}
-                onChange={update}
-                placeholder="Remote · Europe"
-              />
-            </label>
-            <label>
-              Salary range
-              <input
-                name="salary"
-                value={form.salary}
-                onChange={update}
-                placeholder="€70k–€90k"
-              />
-            </label>
-          </div>
-          <label className="description-label">
-            Job description
-            <textarea
-              name="description"
-              value={form.description}
-              onChange={update}
-              rows="5"
-              placeholder="Paste the role description here to see how it overlaps with your skills."
-            />
-            <span className="field-hint">
-              Roletrail checks the words in this text against your saved skills.
-            </span>
-          </label>
-          <label>
-            Job link
-            <input
-              name="url"
-              value={form.url}
-              onChange={update}
-              placeholder="https://"
-              inputMode="url"
-            />
-          </label>
-          <label>
-            Follow-up date
-            <input
-              name="followUp"
-              value={form.followUp}
-              onChange={update}
-              type="date"
-            />
-          </label>
-          <label>
-            Current stage
-            <select name="stage" value={form.stage} onChange={update}>
-              <option>Saved</option>
-              <option>Applied</option>
-              <option>Interview</option>
-              <option>Offer</option>
-              <option>Closed</option>
-            </select>
-          </label>
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="dialog-actions">
-            <button
-              className="button button-quiet"
-              type="button"
-              onClick={dismiss}
-              aria-disabled={saving}
-            >
-              Cancel
-            </button>
-            <button
-              className="button button-primary"
-              type="submit"
-              aria-disabled={saving}
-            >
-              {saving ? "Saving…" : job ? "Update role" : "Save role"}{" "}
-              <Icon name="arrow" size={16} />
-            </button>
-          </div>
-        </form>
-      </section>
-    </dialog>
+      </form>
+    </Modal>
   );
 }
 
@@ -412,94 +426,81 @@ function ProfileDialog({ skills, onClose, onSave }) {
   }
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <Modal
+      className="profile-dialog"
+      labelledBy="profile-title"
+      onClose={onClose}
+      saving={saving}
     >
-      <section
-        className="dialog profile-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="profile-title"
-      >
-        <div className="dialog-heading">
-          <div>
-            <span className="eyebrow">The match is yours to shape</span>
-            <h2 id="profile-title">Your skills</h2>
-          </div>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
-            <Icon name="close" />
-          </button>
+      <div className="dialog-heading">
+        <div>
+          <h2 id="profile-title">Your skills</h2>
         </div>
-        <p className="dialog-intro">
-          Roletrail compares these terms with each saved role description. Add
-          the skills you want to look for.
+        <button
+          className="icon-button"
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          aria-label="Close dialog"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <p className="dialog-intro">
+        Match scores use these skills to check saved role text.
+      </p>
+      <form className="skill-entry" onSubmit={addSkill}>
+        <label className="visually-hidden" htmlFor="new-skill">
+          Add a skill
+        </label>
+        <input
+          id="new-skill"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder="Add a skill, e.g. User research"
+        />
+        <button className="button button-quiet" type="submit">
+          <Icon name="plus" size={15} /> Add
+        </button>
+      </form>
+      <div className="skill-chip-list" aria-label="Your skills">
+        {items.map((skill) => (
+          <span className="skill-chip" key={skill}>
+            {skill}
+            <button
+              type="button"
+              onClick={() =>
+                setItems((current) => current.filter((item) => item !== skill))
+              }
+              aria-label={`Remove ${skill}`}
+            >
+              <Icon name="close" size={12} />
+            </button>
+          </span>
+        ))}
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
         </p>
-        <form className="skill-entry" onSubmit={addSkill}>
-          <label className="visually-hidden" htmlFor="new-skill">
-            Add a skill
-          </label>
-          <input
-            id="new-skill"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder="Add a skill, e.g. User research"
-          />
-          <button className="button button-quiet" type="submit">
-            <Icon name="plus" size={15} /> Add
-          </button>
-        </form>
-        <div className="skill-chip-list" aria-label="Your skills">
-          {items.map((skill) => (
-            <span className="skill-chip" key={skill}>
-              {skill}
-              <button
-                type="button"
-                onClick={() =>
-                  setItems((current) =>
-                    current.filter((item) => item !== skill),
-                  )
-                }
-                aria-label={`Remove ${skill}`}
-              >
-                <Icon name="close" size={12} />
-              </button>
-            </span>
-          ))}
-        </div>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        <p className="field-hint">
-          Up to 30 skills · Match scores update when your profile changes.
-        </p>
-        <div className="dialog-actions">
-          <button
-            className="button button-quiet"
-            type="button"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={save}
-            disabled={saving}
-          >
-            Save skills <Icon name="arrow" size={16} />
-          </button>
-        </div>
-      </section>
-    </div>
+      )}
+      <p className="field-hint">
+        Up to 30 skills · Match scores update when your profile changes.
+      </p>
+      <div className="dialog-actions">
+        <button className="button button-quiet" type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          type="button"
+          onClick={save}
+          disabled={saving}
+        >
+          Save skills <Icon name="arrow" size={16} />
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -510,117 +511,104 @@ function MatchDialog({ job, skills, onClose }) {
       ? "Strong overlap"
       : analysis.score >= 50
         ? "Some overlap"
-        : "A stretch";
+        : "Low overlap";
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-    >
-      <section
-        className="dialog match-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="match-title"
-      >
-        <div className="dialog-heading">
-          <div>
-            <span className="eyebrow">A closer look · {job.company}</span>
-            <h2 id="match-title">How this role lines up</h2>
-          </div>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
-            <Icon name="close" />
-          </button>
+    <Modal className="match-dialog" labelledBy="match-title" onClose={onClose}>
+      <div className="dialog-heading">
+        <div>
+          <h2 id="match-title">Skill match</h2>
+          <p className="dialog-intro">
+            {job.role} · {job.company}
+          </p>
         </div>
-        <div className="match-overview">
-          <div
-            className="analysis-score"
-            style={{ "--progress": `${analysis.score * 3.6}deg` }}
-          >
-            <div>
-              <strong>{analysis.score}</strong>
-              <span>%</span>
+        <button
+          className="icon-button"
+          type="button"
+          onClick={onClose}
+          aria-label="Close dialog"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="match-overview">
+        <div className="analysis-score">
+          <div>
+            <strong>{analysis.score}</strong>
+            <span>%</span>
+          </div>
+        </div>
+        <div>
+          <h3>{level}</h3>
+          <p>
+            {analysis.matchedSkills.length} of{" "}
+            {analysis.matchedSkills.length + analysis.missingSkills.length}{" "}
+            skills appear in the saved role text.
+          </p>
+        </div>
+      </div>
+      <div className="skill-breakdown">
+        <section>
+          <h3>
+            <span className="breakdown-dot found" />
+            Found in the description{" "}
+            <span>{analysis.matchedSkills.length}</span>
+          </h3>
+          {analysis.matchedSkills.length ? (
+            <div className="skill-chip-list">
+              {analysis.matchedSkills.map((skill) => (
+                <span className="skill-chip found-chip" key={skill}>
+                  {skill}
+                </span>
+              ))}
             </div>
-          </div>
-          <div>
-            <span className="eyebrow">Skill overlap</span>
-            <h3>{level}</h3>
-            <p>
-              {analysis.matchedSkills.length} of{" "}
-              {analysis.matchedSkills.length + analysis.missingSkills.length}{" "}
-              skills appear in the saved role text.
+          ) : (
+            <p className="breakdown-empty">
+              No saved skills found in this text yet.
             </p>
-          </div>
-        </div>
-        <div className="skill-breakdown">
-          <section>
-            <h3>
-              <span className="breakdown-dot found" />
-              Found in the description{" "}
-              <span>{analysis.matchedSkills.length}</span>
-            </h3>
-            {analysis.matchedSkills.length ? (
-              <div className="skill-chip-list">
-                {analysis.matchedSkills.map((skill) => (
-                  <span className="skill-chip found-chip" key={skill}>
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="breakdown-empty">
-                No saved skills found in this text yet.
-              </p>
-            )}
-          </section>
-          <section>
-            <h3>
-              <span className="breakdown-dot missing" />
-              Not mentioned <span>{analysis.missingSkills.length}</span>
-            </h3>
-            {analysis.missingSkills.length ? (
-              <div className="skill-chip-list">
-                {analysis.missingSkills.map((skill) => (
-                  <span className="skill-chip muted-chip" key={skill}>
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <p className="breakdown-empty">
-                Every saved skill appears in the description.
-              </p>
-            )}
-          </section>
-        </div>
-        <p className="match-method">
-          This is a phrase overlap check on the text you saved, not a prediction
-          of hiring outcomes. Review the role yourself before applying.
-        </p>
-        {job.description && (
-          <details className="saved-description">
-            <summary>View saved description</summary>
-            <p>{job.description}</p>
-          </details>
-        )}
-        {job.url && (
-          <a
-            className="job-source-link"
-            href={job.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open original listing <Icon name="external" size={14} />
-          </a>
-        )}
-      </section>
-    </div>
+          )}
+        </section>
+        <section>
+          <h3>
+            <span className="breakdown-dot missing" />
+            Not mentioned <span>{analysis.missingSkills.length}</span>
+          </h3>
+          {analysis.missingSkills.length ? (
+            <div className="skill-chip-list">
+              {analysis.missingSkills.map((skill) => (
+                <span className="skill-chip muted-chip" key={skill}>
+                  {skill}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="breakdown-empty">
+              Every saved skill appears in the description.
+            </p>
+          )}
+        </section>
+      </div>
+      <p className="match-method">
+        This is a phrase overlap check on the text you saved, not a prediction
+        of hiring outcomes. Review the role yourself before applying.
+      </p>
+      {job.description && (
+        <details className="saved-description">
+          <summary>View saved description</summary>
+          <p>{job.description}</p>
+        </details>
+      )}
+      {job.url && (
+        <a
+          className="job-source-link"
+          href={job.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open original listing <Icon name="external" size={14} />
+        </a>
+      )}
+    </Modal>
   );
 }
 
@@ -640,64 +628,12 @@ function InsightsPanel({
   onOpenNote,
 }) {
   const stagesInOrder = ["Saved", "Applied", "Interview", "Offer", "Closed"];
-  const largestStage = Math.max(
-    1,
-    ...stagesInOrder.map((stage) => counts[stage] || 0),
-  );
-
   return (
-    <section className="insights-panel" aria-labelledby="insights-title">
-      <div className="insights-heading">
-        <div>
-          <h2 id="insights-title" tabIndex={-1}>
-            Application insights
-          </h2>
-        </div>
-        <span className="insights-total">{jobs.length} roles saved</span>
-      </div>
-      <div className="insights-grid">
-        <article className="insight-card insight-average">
-          <span className="insight-label">Average skill overlap</span>
-          <strong>
-            {averageMatch}
-            <small>%</small>
-          </strong>
-          <p>Across descriptions you’ve saved.</p>
-        </article>
-        <article className="insight-card insight-top">
-          <span className="insight-label">Closest match</span>
-          {topRole ? (
-            <>
-              <strong>{topRole.company}</strong>
-              <p>
-                {topRole.role} <span>·</span> {topRole.match}% overlap
-              </p>
-            </>
-          ) : (
-            <p>Add a role description to start comparing.</p>
-          )}
-        </article>
-        <article className="insight-card insight-pipeline">
-          <span className="insight-label">Your pipeline</span>
-          <div className="pipeline-bars">
-            {stagesInOrder.map((stage) => (
-              <div className="pipeline-bar-row" key={stage}>
-                <span>{stage}</span>
-                <div>
-                  <i
-                    style={{
-                      width: `${((counts[stage] || 0) / largestStage) * 100}%`,
-                    }}
-                  />
-                </div>
-                <strong>{counts[stage] || 0}</strong>
-              </div>
-            ))}
-          </div>
-        </article>
-      </div>
+    <section className="insights-panel" aria-label="Follow-up overview">
       <section className="follow-up-panel" aria-labelledby="follow-up-title">
-        <h3 id="follow-up-title">Follow-ups</h3>
+        <h2 id="follow-up-title" tabIndex={-1}>
+          Scheduled reminders
+        </h2>
         {upcomingFollowUps.length ? (
           <>
             <FollowUpGroup
@@ -708,7 +644,7 @@ function InsightsPanel({
               onOpenNote={onOpenNote}
             />
             <FollowUpGroup
-              title="Today and the next 7 days"
+              title="Next 7 days"
               jobs={upcomingFollowUps.filter((job) => job.followUp >= today)}
               today={today}
               onOpenNote={onOpenNote}
@@ -720,10 +656,31 @@ function InsightsPanel({
           </p>
         )}
       </section>
-      <p className="insight-footnote">
-        Match scores compare saved profile skills with words in each role
-        description. They describe text overlap only.
-      </p>
+      <section className="insight-summary" aria-labelledby="insights-title">
+        <h2 id="insights-title">Application summary</h2>
+        <dl className="pipeline-summary">
+          {stagesInOrder.map((stage) => (
+            <div key={stage}>
+              <dt>{stage}</dt>
+              <dd>{counts[stage] || 0}</dd>
+            </div>
+          ))}
+        </dl>
+        {jobs.length > 0 && (
+          <p>
+            Average skill overlap <strong>{averageMatch}%</strong>
+            {topRole && (
+              <>
+                {" "}
+                · Closest match{" "}
+                <strong>
+                  {topRole.company} ({topRole.match}%)
+                </strong>
+              </>
+            )}
+          </p>
+        )}
+      </section>
     </section>
   );
 }
@@ -733,7 +690,7 @@ function FollowUpGroup({ title, jobs, today, overdue = false, onOpenNote }) {
 
   return (
     <div className="follow-up-group">
-      <h4>{title}</h4>
+      <h3>{title}</h3>
       <ul className="follow-up-list">
         {jobs.map((job) => (
           <li key={job.id}>
@@ -758,18 +715,10 @@ function FollowUpGroup({ title, jobs, today, overdue = false, onOpenNote }) {
   );
 }
 
-function StageBadge({ stage }) {
-  return (
-    <span className={`stage-badge stage-${stage.toLowerCase()}`}>
-      <span />
-      {stage}
-    </span>
-  );
-}
-
 function JobRow({
   job,
   analysis,
+  today,
   onStageChange,
   onToggleNote,
   onEdit,
@@ -778,47 +727,93 @@ function JobRow({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuTrigger = useRef(null);
+  const menuContainer = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function dismissOutside(event) {
+      if (!menuContainer.current.contains(event.target)) setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [menuOpen]);
 
   return (
     <article className="job-row">
-      <div className={`company-mark mark-${job.color}`}>{job.initials}</div>
       <div className="job-main">
-        <div className="job-title-line">
-          <h3>{job.role}</h3>
-          <button
-            className="match-score"
-            type="button"
-            onClick={() => onViewMatch(job)}
-            aria-label={`View skill match for ${job.role} at ${job.company}`}
-          >
-            <span>{analysis.score}</span>% match
-          </button>
+        <div className="job-company">
+          <span aria-hidden="true">{job.initials}</span>
+          {job.company}
         </div>
+        <h3>
+          <button
+            className="job-title"
+            type="button"
+            onClick={() => onEdit(job)}
+          >
+            {job.role}
+          </button>
+        </h3>
         <p className="job-meta">
-          <span>{job.company}</span>
-          <span className="meta-dot" />
-          {job.location}
-          <span className="meta-dot" />
-          {job.salary || "Salary not listed"}
+          {[job.location, job.salary].filter(Boolean).join(" · ") ||
+            "Location and salary unspecified"}
         </p>
       </div>
       <div className="job-stage">
-        <StageBadge stage={job.stage} />
+        <select
+          className={`stage-select stage-${job.stage.toLowerCase()}`}
+          aria-label={`Stage for ${job.role} at ${job.company}`}
+          value={job.stage}
+          onChange={(event) => onStageChange(job.id, event.target.value)}
+        >
+          {stages.slice(1).map((stage) => (
+            <option key={stage}>{stage}</option>
+          ))}
+        </select>
       </div>
       <div className="job-date">
-        <span>{job.followUp ? "Next step" : "Added"}</span>
-        <strong>{job.followUp ? formatDate(job.followUp) : job.date}</strong>
+        {job.followUp ? (
+          <button
+            className={`text-button ${job.followUp < today && job.stage !== "Closed" ? "overdue" : ""}`}
+            type="button"
+            onClick={() => onToggleNote(job)}
+          >
+            {followUpLabel(job.followUp, today)}
+            {job.followUp < today && job.stage !== "Closed" && (
+              <small>Overdue</small>
+            )}
+          </button>
+        ) : (
+          <span className="no-follow-up">No date</span>
+        )}
       </div>
+      <button
+        className="match-score"
+        type="button"
+        onClick={() => onViewMatch(job)}
+        aria-label={`View skill match for ${job.role} at ${job.company}`}
+      >
+        {analysis.score}% match
+      </button>
       <div className="row-actions">
         <button
           className={`icon-button ${job.note ? "has-note" : ""}`}
           type="button"
-          aria-label={job.note ? "View note" : "Add note"}
+          aria-label={job.note ? "View note" : "Add note or follow-up"}
           onClick={() => onToggleNote(job)}
         >
-          <Icon name="dots" />
+          <Icon name="note" />
         </button>
-        <div className="row-menu-wrap">
+        <div
+          className="row-menu-wrap"
+          ref={menuContainer}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && menuOpen) {
+              setMenuOpen(false);
+              menuTrigger.current.focus();
+            }
+          }}
+        >
           <button
             className="icon-button"
             type="button"
@@ -827,7 +822,7 @@ function JobRow({
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <Icon name="chevron" />
+            <Icon name="dots" />
           </button>
           {menuOpen && (
             <div className="row-menu">
@@ -841,20 +836,6 @@ function JobRow({
               >
                 Edit details
               </button>
-              <span className="menu-rule" />
-              {stages.slice(1).map((stage) => (
-                <button
-                  type="button"
-                  key={stage}
-                  onClick={() => {
-                    onStageChange(job.id, stage);
-                    setMenuOpen(false);
-                  }}
-                >
-                  {stage}
-                </button>
-              ))}
-              <span className="menu-rule" />
               <button
                 className="danger-action"
                 type="button"
@@ -946,7 +927,7 @@ function Workspace({ user }) {
   const [showProfileDialog, setShowProfileDialog] = useState(false);
   const [selectedNote, setSelectedNote] = useState(null);
   const [selectedAnalysis, setSelectedAnalysis] = useState(null);
-  const [activeNav, setActiveNav] = useState("Overview");
+  const [activeNav, setActiveNav] = useState("Applications");
   const [appError, setAppError] = useState("");
 
   useEffect(() => {
@@ -1008,7 +989,7 @@ function Workspace({ user }) {
   }, [profile]);
 
   useEffect(() => {
-    if (activeNav === "Insights") focusWorkspaceHeading("insights-title");
+    if (activeNav === "Follow-ups") focusWorkspaceHeading("follow-up-title");
   }, [activeNav]);
 
   const searchQuery = query.trim();
@@ -1048,10 +1029,6 @@ function Workspace({ user }) {
     [jobs],
   );
 
-  const activeCount = jobs.filter((job) =>
-    ["Applied", "Interview", "Offer"].includes(job.stage),
-  ).length;
-  const interviews = counts.Interview || 0;
   const today = localDateKey();
   const followUpHorizon = new Date();
   followUpHorizon.setDate(followUpHorizon.getDate() + 7);
@@ -1064,7 +1041,6 @@ function Workspace({ user }) {
         job.followUp <= lastFollowUpDay,
     )
     .sort((first, second) => first.followUp.localeCompare(second.followUp));
-  const followUps = upcomingFollowUps.length;
   const jobAnalysis = (job) =>
     analyzeJob(
       `${job.role} ${job.description || ""}`,
@@ -1233,393 +1209,237 @@ function Workspace({ user }) {
 
   function openWorkspaceSection(section) {
     setActiveNav(section);
-    if (section === "Overview") focusWorkspaceHeading("overview-heading");
-    if (section === "My roles") focusWorkspaceHeading("roles-heading");
-    if (section === "Insights" && activeNav === "Insights")
-      focusWorkspaceHeading("insights-title");
+    if (section === "Applications")
+      requestAnimationFrame(() => focusWorkspaceHeading("roles-heading"));
   }
 
-  function openProfileSettings() {
-    setShowProfileDialog(true);
-  }
+  const overdueCount = upcomingFollowUps.filter(
+    (job) => job.followUp < today,
+  ).length;
+  const showAgenda = activeNav === "Follow-ups";
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <a href="#overview" className="brand" aria-label="Roletrail home">
-          <BrandMark />
-          <span>roletrail</span>
-        </a>
-        <div className="workspace-switcher">
-          <div className="workspace-avatar">R</div>
-          <div className="workspace-copy">
-            <strong>Personal workspace</strong>
-            <span>Job search</span>
-          </div>
-        </div>
-        <div className="sidebar-label">Workspace</div>
-        <nav className="primary-nav" aria-label="Main navigation">
-          {[
-            ["Overview", "grid"],
-            ["My roles", "bookmark"],
-            ["Insights", "chart"],
-          ].map(([label, icon]) => (
-            <button
-              className={`nav-item ${activeNav === label ? "active" : ""}`}
-              type="button"
-              key={label}
-              aria-label={label}
-              aria-current={activeNav === label ? "location" : undefined}
-              onClick={() => openWorkspaceSection(label)}
-            >
-              <Icon name={icon} />
-              <span>{label}</span>
-              {label === "My roles" && (
-                <span className="nav-count">{jobs.length}</span>
-              )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-label stage-label">Application stages</div>
-        <nav className="stage-nav" aria-label="Filter by application stage">
-          {stages.slice(1).map((stage) => (
-            <button
-              className={`stage-filter ${activeStage === stage ? "selected" : ""}`}
-              type="button"
-              key={stage}
-              aria-pressed={activeStage === stage}
-              onClick={() => {
-                setActiveStage(stage);
-                openWorkspaceSection("My roles");
-              }}
-            >
-              <span className={`stage-dot dot-${stage.toLowerCase()}`} />
-              {stage}
-              <span className="stage-count">{counts[stage] || 0}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
+      <header className="workspace-header">
+        <div className="header-content">
           <button
-            className="nav-item settings-link"
+            className="brand"
             type="button"
-            aria-label="Settings"
-            onClick={openProfileSettings}
+            onClick={() => openWorkspaceSection("Applications")}
+            aria-label="Roletrail home"
           >
-            <Icon name="settings" />
-            <span>Settings</span>
-          </button>
-          <div className="profile-row">
-            <div className="profile-avatar">
-              {user
-                ? (user.displayName || user.email || "RT")
-                    .slice(0, 2)
-                    .toUpperCase()
-                : "DA"}
-            </div>
-            <div className="profile-copy">
-              <strong>
-                {user?.displayName || user?.email || "Duygu Aykaş"}
-              </strong>
-              <span>{user ? "Your account" : "Demo account"}</span>
-            </div>
-            <Icon name="dots" size={17} />
-          </div>
-        </div>
-      </aside>
-
-      <main className="main-content" id="overview">
-        <header className="topbar">
-          <div className="mobile-brand">
             <BrandMark />
             <span>roletrail</span>
-          </div>
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <Icon name="chevron" size={14} />
-            <strong>{activeNav}</strong>
-          </div>
-          <div className="topbar-right">
-            <span className="today-label">{formatToday()}</span>
+          </button>
+          <nav className="primary-nav" aria-label="Main navigation">
+            {[
+              ["Applications", "bookmark"],
+              ["Follow-ups", "clock"],
+            ].map(([label, icon]) => (
+              <button
+                type="button"
+                className="nav-item"
+                key={label}
+                aria-current={activeNav === label ? "page" : undefined}
+                onClick={() => openWorkspaceSection(label)}
+              >
+                <Icon name={icon} size={17} />
+                {label}
+                {label === "Follow-ups" && overdueCount > 0 && (
+                  <span className="nav-count">{overdueCount}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div className="account-tools">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Skill settings"
+              title="Skill settings"
+              onClick={() => setShowProfileDialog(true)}
+            >
+              <Icon name="settings" />
+            </button>
             {user && (
               <button
                 type="button"
-                className="signout-button"
+                className="text-button"
                 onClick={signOutUser}
               >
                 Sign out
               </button>
             )}
+          </div>
+        </div>
+      </header>
+      <main className="page-wrap" id="overview">
+        <header className="page-header">
+          <div>
+            <p className="workspace-date">
+              <time dateTime={today}>{formatToday()}</time>
+              {!user && <span>Demo · saved in this browser</span>}
+            </p>
+            <h1 id="roles-heading" tabIndex={-1}>
+              {showAgenda ? "Follow-ups" : "Applications"}
+            </h1>
+          </div>
+          <button
+            type="button"
+            className="button button-primary add-button"
+            onClick={() => setShowAddDialog(true)}
+          >
+            <Icon name="plus" /> Add role
+          </button>
+        </header>
+        {appError && (
+          <div className="app-error" role="alert">
+            {appError}
             <button
-              className="topbar-avatar"
               type="button"
-              onClick={openProfileSettings}
-              aria-label="Edit your skill profile"
+              onClick={() => setAppError("")}
+              aria-label="Dismiss error"
             >
-              {user
-                ? (user.displayName || user.email || "RT")
-                    .slice(0, 2)
-                    .toUpperCase()
-                : "DA"}
+              <Icon name="close" />
             </button>
           </div>
-        </header>
-        <div className="page-wrap">
-          {!firebaseConfigured && (
-            <div className="demo-banner">
-              <span className="demo-dot" />
-              Demo workspace{" "}
+        )}
+        {showAgenda && (
+          <InsightsPanel
+            jobs={jobs}
+            counts={counts}
+            averageMatch={averageMatch}
+            topRole={topRole}
+            today={today}
+            upcomingFollowUps={upcomingFollowUps}
+            onOpenNote={openNote}
+          />
+        )}
+        {!showAgenda && (
+          <>
+            <div className="workspace-summary">
               <span>
-                Roles are saved in this browser. Add Firebase settings to enable
-                sign-in and cloud sync.
-              </span>
-            </div>
-          )}
-          {appError && (
-            <div className="app-error" role="alert">
-              {appError}
-              <button
-                type="button"
-                onClick={() => setAppError("")}
-                aria-label="Dismiss message"
-              >
-                <Icon name="close" size={15} />
-              </button>
-            </div>
-          )}
-          <section className="welcome-row">
-            <div>
-              <p className="eyebrow">{formatToday()}</p>
-              <h1 id="overview-heading" tabIndex={-1}>
-                Your search,
-                <br />
-                <em>in motion.</em>
-              </h1>
-              <p className="welcome-copy">
-                A clear view of where things stand — and what to do next.
-              </p>
-            </div>
-            <button
-              className="button button-primary add-button"
-              type="button"
-              onClick={() => setShowAddDialog(true)}
-            >
-              <Icon name="plus" size={17} /> Add a role
-            </button>
-          </section>
-
-          <section className="metrics-grid" aria-label="Application overview">
-            <article className="metric-card metric-highlight">
-              <div className="metric-top">
-                <span>Active applications</span>
-                <span className="metric-icon">
-                  <Icon name="arrow" size={16} />
-                </span>
-              </div>
-              <div className="metric-value">
-                {String(activeCount).padStart(2, "0")}
-                <span className="metric-unit"> roles</span>
-              </div>
-              <div className="metric-foot">Moving through the pipeline</div>
-              <div className="metric-decoration">
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-            </article>
-            <article className="metric-card">
-              <div className="metric-top">
-                <span>In conversation</span>
-                <span className="metric-small-icon">
-                  <Icon name="chart" size={16} />
-                </span>
-              </div>
-              <div className="metric-value">
-                {String(interviews).padStart(2, "0")}
-                <span className="metric-unit"> roles</span>
-              </div>
-              <div className="metric-foot">Across interview stages</div>
-              <div className="conversation-line">
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-            </article>
-            <article className="metric-card">
-              <div className="metric-top">
-                <span>Follow-ups due</span>
-                <span className="metric-small-icon">
-                  <Icon name="clock" size={16} />
-                </span>
-              </div>
-              <div className="metric-value">
-                {String(followUps).padStart(2, "0")}
-                <span className="metric-unit"> reminders</span>
-              </div>
-              <div className="metric-foot">Due or coming up this week.</div>
-              <button
-                className="text-button insights-toggle"
-                type="button"
-                aria-expanded={activeNav === "Insights"}
-                onClick={() =>
-                  setActiveNav(
-                    activeNav === "Insights" ? "Overview" : "Insights",
-                  )
-                }
-              >
-                {activeNav === "Insights" ? "Hide insights" : "View insights"}
-                <Icon name="arrow" size={14} />
-              </button>
-            </article>
-          </section>
-
-          {activeNav === "Insights" && (
-            <InsightsPanel
-              jobs={jobs}
-              counts={counts}
-              averageMatch={averageMatch}
-              topRole={topRole}
-              today={today}
-              upcomingFollowUps={upcomingFollowUps}
-              onOpenNote={openNote}
-            />
-          )}
-
-          <section className="roles-section" aria-labelledby="roles-heading">
-            <div className="section-heading">
-              <div>
-                <div className="eyebrow">The pipeline</div>
-                <h2 id="roles-heading" tabIndex={-1}>
-                  Your roles{" "}
-                  <span className="section-count">
-                    {String(filteredJobs.length).padStart(2, "0")}
-                  </span>
-                </h2>
-              </div>
-              <div className="section-tools">
-                <label className="search-box">
-                  <Icon name="search" size={17} />
-                  <span className="visually-hidden">Search roles</span>
-                  <input
-                    id="role-search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search roles"
-                  />
-                </label>
-                <div className="role-sort">
-                  <label className="visually-hidden" htmlFor="role-order">
-                    Sort roles
-                  </label>
-                  <select
-                    id="role-order"
-                    value={roleOrder}
-                    onChange={(event) => setRoleOrder(event.target.value)}
-                  >
-                    <option value="default">Default order</option>
-                    <option value="follow-up">Next follow-up</option>
-                    <option value="company">Company A–Z</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div
-              className="stage-tabs"
-              role="group"
-              aria-label="Filter roles by stage"
-            >
-              {stages.map((stage) => (
-                <button
-                  className={`stage-tab ${activeStage === stage ? "active" : ""}`}
-                  type="button"
-                  aria-pressed={activeStage === stage}
-                  key={stage}
-                  onClick={() => setActiveStage(stage)}
-                >
-                  {stage}
-                  <span>
-                    {stage === "All roles" ? jobs.length : counts[stage] || 0}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {hasFilters && (
-              <div className="active-filters">
-                <span className="filter-summary" role="status">
-                  Filters active
-                  {activeStage !== "All roles" && ` · ${activeStage}`}
-                  {searchQuery && ` · “${searchQuery}”`}
-                </span>
-                <button
-                  type="button"
-                  className="button button-quiet"
-                  onClick={() => {
-                    clearFilters();
-                    document.getElementById("role-search").focus();
-                  }}
-                >
-                  Clear filters
-                </button>
-              </div>
-            )}
-            <div className="job-list" aria-live="polite">
-              {filteredJobs.length ? (
-                filteredJobs.map((job) => (
-                  <JobRow
-                    job={job}
-                    analysis={jobAnalysis(job)}
-                    key={job.id}
-                    onStageChange={changeStage}
-                    onToggleNote={openNote}
-                    onEdit={setEditingJob}
-                    onRemove={deleteJob}
-                    onViewMatch={openAnalysis}
-                  />
-                ))
-              ) : (
-                <div className="empty-state">
-                  <span className="empty-mark">
-                    <Icon name="search" size={22} />
-                  </span>
-                  <h3>No roles found</h3>
-                  <p>
-                    {hasFilters
-                      ? "Try another search or choose a different stage."
-                      : "Saved roles will appear here."}
-                  </p>
-                </div>
-              )}
-            </div>
-            <div className="list-footer">
-              <span>
-                Showing {filteredJobs.length} of {jobs.length} roles
+                {jobs.length} {jobs.length === 1 ? "role" : "roles"} tracked
               </span>
               <button
                 type="button"
                 className="text-button"
-                onClick={() => {
-                  clearFilters();
-                  openWorkspaceSection("My roles");
-                }}
+                onClick={() => openWorkspaceSection("Follow-ups")}
               >
-                View all roles <Icon name="arrow" size={15} />
+                <Icon name="clock" size={17} />
+                {overdueCount
+                  ? `${overdueCount} overdue`
+                  : `${upcomingFollowUps.length} due this week`}
+                <Icon name="arrow" size={16} />
               </button>
             </div>
-          </section>
-        </div>
+            <section className="roles-section" aria-labelledby="roles-heading">
+              <div className="section-heading">
+                <div className="section-tools">
+                  <label className="search-box">
+                    <Icon name="search" size={17} />
+                    <span className="visually-hidden">Search roles</span>
+                    <input
+                      id="role-search"
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder="Search roles"
+                    />
+                  </label>
+                  <label className="stage-filter">
+                    <span className="visually-hidden">Filter by stage</span>
+                    <select
+                      value={activeStage}
+                      onChange={(event) => setActiveStage(event.target.value)}
+                    >
+                      {stages.map((stage) => (
+                        <option key={stage} value={stage}>
+                          {stage === "All roles" ? "All stages" : stage}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="role-sort">
+                    <label className="visually-hidden" htmlFor="role-order">
+                      Sort roles
+                    </label>
+                    <select
+                      id="role-order"
+                      value={roleOrder}
+                      onChange={(event) => setRoleOrder(event.target.value)}
+                    >
+                      <option value="default">Default order</option>
+                      <option value="follow-up">Next follow-up</option>
+                      <option value="company">Company A–Z</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              {hasFilters && (
+                <div className="active-filters">
+                  <span className="filter-summary" role="status">
+                    Filters active
+                    {activeStage !== "All roles" && ` · ${activeStage}`}
+                    {searchQuery && ` · “${searchQuery}”`}
+                  </span>
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    onClick={() => {
+                      clearFilters();
+                      document.getElementById("role-search").focus();
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              )}
+              <div className="job-list" aria-live="polite">
+                {filteredJobs.length > 0 && (
+                  <div className="list-columns" aria-hidden="true">
+                    <span>Role</span>
+                    <span>Stage</span>
+                    <span>Follow-up</span>
+                    <span>Skills</span>
+                    <span />
+                  </div>
+                )}
+                {filteredJobs.length ? (
+                  filteredJobs.map((job) => (
+                    <JobRow
+                      job={job}
+                      analysis={jobAnalysis(job)}
+                      today={today}
+                      key={job.id}
+                      onStageChange={changeStage}
+                      onToggleNote={openNote}
+                      onEdit={setEditingJob}
+                      onRemove={deleteJob}
+                      onViewMatch={openAnalysis}
+                    />
+                  ))
+                ) : (
+                  <div className="empty-state">
+                    <span className="empty-mark">
+                      <Icon name="search" size={22} />
+                    </span>
+                    <h2>{hasFilters ? "No matching roles" : "No roles yet"}</h2>
+                    <p>
+                      {hasFilters
+                        ? "Try another search or choose a different stage."
+                        : "Add a role to track its stage and follow-up date."}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <div className="list-footer">
+                <span>
+                  Showing {filteredJobs.length} of {jobs.length} roles
+                </span>
+              </div>
+            </section>
+          </>
+        )}
       </main>
 
       {showAddDialog && (
@@ -1683,84 +1503,75 @@ function NoteDialog({ job, onClose, onSave }) {
   }
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <Modal
+      className="note-dialog"
+      labelledBy="note-title"
+      onClose={onClose}
+      saving={saving}
     >
-      <section
-        className="dialog note-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="note-title"
-      >
-        <div className="dialog-heading">
-          <div>
-            <span className="eyebrow">
-              {job.company} · {job.role}
-            </span>
-            <h2 id="note-title">Keep a note</h2>
-          </div>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <label className="note-input-label">
-          Your private note
-          <textarea
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            rows="5"
-            placeholder="A person to follow up with, something to prepare, a thought to revisit…"
-          />
-        </label>
-        <label className="note-input-label followup-field">
-          Next follow-up
-          <input
-            type="date"
-            value={followUp}
-            onChange={(event) => setFollowUp(event.target.value)}
-          />
-        </label>
-        {followUp && (
-          <button
-            className="text-button clear-follow-up"
-            type="button"
-            disabled={saving}
-            onClick={() => setFollowUp("")}
-          >
-            Clear follow-up date
-          </button>
-        )}
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
+      <div className="dialog-heading">
+        <div>
+          <h2 id="note-title">Note and follow-up</h2>
+          <p className="dialog-intro">
+            {job.role} · {job.company}
           </p>
-        )}
-        <div className="dialog-actions">
-          <button
-            className="button button-quiet"
-            type="button"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={save}
-            disabled={saving}
-          >
-            Save note <Icon name="arrow" size={16} />
-          </button>
         </div>
-      </section>
-    </div>
+        <button
+          className="icon-button"
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          aria-label="Close dialog"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+      <label className="note-input-label">
+        Your private note
+        <textarea
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          rows="5"
+          placeholder="Contacts, interview prep, or next steps"
+        />
+      </label>
+      <label className="note-input-label followup-field">
+        Next follow-up
+        <input
+          type="date"
+          value={followUp}
+          onChange={(event) => setFollowUp(event.target.value)}
+        />
+      </label>
+      {followUp && (
+        <button
+          className="text-button clear-follow-up"
+          type="button"
+          disabled={saving}
+          onClick={() => setFollowUp("")}
+        >
+          Clear follow-up date
+        </button>
+      )}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialog-actions">
+        <button className="button button-quiet" type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          type="button"
+          onClick={save}
+          disabled={saving}
+        >
+          Save note <Icon name="arrow" size={16} />
+        </button>
+      </div>
+    </Modal>
   );
 }
 

@@ -78,10 +78,10 @@ export default function AuthScreen() {
           <span>roletrail</span>
         </a>
         <div className="auth-story-content">
-          <p className="auth-story-title">
-            Keep track of <em>your applications.</em>
+          <p className="auth-story-title">Organize your job search.</p>
+          <p>
+            Save roles, track stages, and keep notes and follow-ups together.
           </p>
-          <p>Save roles, record interview notes, and see when to follow up.</p>
         </div>
       </section>
       <section className="auth-panel">
@@ -98,7 +98,7 @@ export default function AuthScreen() {
             onClick={signInWithGoogle}
             disabled={busy}
           >
-            <span className="google-g">G</span>Continue with Google
+            Continue with Google
           </button>
           <div className="auth-divider">
             <span />
@@ -107,7 +107,7 @@ export default function AuthScreen() {
           </div>
           <form className="auth-form" onSubmit={submit}>
             <label>
-              Email address
+              Email
               <input
                 type="email"
                 value={email}
@@ -142,7 +142,7 @@ export default function AuthScreen() {
               disabled={busy}
             >
               {busy
-                ? "One moment…"
+                ? "Please wait…"
                 : mode === "signin"
                   ? "Sign in"
                   : "Create account"}
