@@ -255,6 +255,7 @@ function JobDialog({ job, onClose, onSave }) {
 
   return (
     <Modal
+      className="role-dialog"
       labelledBy="dialog-title"
       initialFocus='[name="role"]'
       onClose={onClose}
@@ -275,88 +276,87 @@ function JobDialog({ job, onClose, onSave }) {
         </button>
       </div>
       <form className="job-form" onSubmit={submit}>
-        <label>
-          Role title
-          <input
-            name="role"
-            value={form.role}
-            onChange={update}
-            placeholder="Product Designer"
-            aria-required="true"
-          />
-        </label>
-        <label>
-          Company
-          <input
-            name="company"
-            value={form.company}
-            onChange={update}
-            placeholder="Company name"
-            aria-required="true"
-          />
-        </label>
-        <div className="form-row">
+        <div className="job-fields">
           <label>
-            Location
+            Role title
             <input
-              name="location"
-              value={form.location}
+              name="role"
+              value={form.role}
               onChange={update}
-              placeholder="Remote · Europe"
+              placeholder="Product Designer"
+              aria-required="true"
             />
           </label>
           <label>
-            Salary range
+            Company
             <input
-              name="salary"
-              value={form.salary}
+              name="company"
+              value={form.company}
               onChange={update}
-              placeholder="€70k–€90k"
+              placeholder="Company name"
+              aria-required="true"
             />
+          </label>
+          <div className="form-row">
+            <label>
+              Location
+              <input
+                name="location"
+                value={form.location}
+                onChange={update}
+                placeholder="Remote · Europe"
+              />
+            </label>
+            <label>
+              Salary range
+              <input
+                name="salary"
+                value={form.salary}
+                onChange={update}
+                placeholder="€70k–€90k"
+              />
+            </label>
+          </div>
+          <label className="description-label">
+            Job description
+            <textarea
+              name="description"
+              value={form.description}
+              onChange={update}
+              rows="5"
+              placeholder="Paste the listing text to check for skill matches."
+            />
+          </label>
+          <label>
+            Job link
+            <input
+              name="url"
+              value={form.url}
+              onChange={update}
+              placeholder="https://"
+              inputMode="url"
+            />
+          </label>
+          <label>
+            Follow-up date
+            <input
+              name="followUp"
+              value={form.followUp}
+              onChange={update}
+              type="date"
+            />
+          </label>
+          <label>
+            Current stage
+            <select name="stage" value={form.stage} onChange={update}>
+              <option>Saved</option>
+              <option>Applied</option>
+              <option>Interview</option>
+              <option>Offer</option>
+              <option>Closed</option>
+            </select>
           </label>
         </div>
-        <label className="description-label">
-          Job description
-          <textarea
-            name="description"
-            value={form.description}
-            onChange={update}
-            rows="5"
-            placeholder="Paste the role description here to see how it overlaps with your skills."
-          />
-          <span className="field-hint">
-            Roletrail checks the words in this text against your saved skills.
-          </span>
-        </label>
-        <label>
-          Job link
-          <input
-            name="url"
-            value={form.url}
-            onChange={update}
-            placeholder="https://"
-            inputMode="url"
-          />
-        </label>
-        <label>
-          Follow-up date
-          <input
-            name="followUp"
-            value={form.followUp}
-            onChange={update}
-            type="date"
-          />
-        </label>
-        <label>
-          Current stage
-          <select name="stage" value={form.stage} onChange={update}>
-            <option>Saved</option>
-            <option>Applied</option>
-            <option>Interview</option>
-            <option>Offer</option>
-            <option>Closed</option>
-          </select>
-        </label>
         {error && (
           <p className="form-error" role="alert">
             {error}
