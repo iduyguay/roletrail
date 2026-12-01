@@ -3,6 +3,10 @@ import { initializeApp } from "firebase/app";
 export const useFirebaseEmulators =
   import.meta.env.DEV && import.meta.env.MODE === "emulator";
 
+export const googleSignInEnabled =
+  useFirebaseEmulators ||
+  import.meta.env.VITE_FIREBASE_GOOGLE_SIGN_IN === "true";
+
 const webConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,

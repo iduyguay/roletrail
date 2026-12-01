@@ -2,17 +2,16 @@
 
 Roletrail is a job search workspace for saving job listings, understanding how they fit a candidate's skills, and tracking every application from first review to final decision.
 
-[Open Roletrail on Vercel](https://roletrail-one.vercel.app)
+## Project links
 
-## Product direction
-
-The app is designed for people applying to multiple roles at once. It brings saved listings, a clear match breakdown, follow-up dates, and application stages into one focused workspace. The design brief is in [`docs/design-brief.md`](docs/design-brief.md).
-
-The interface will use a restrained editorial style: warm neutral surfaces, deep ink text, one vivid accent color, compact data views, and typography-led hierarchy. Layouts will be designed for desktop, tablet, and mobile rather than scaled down from one screen.
+- [Live site](https://roletrail-one.vercel.app)
+- [Demo with sample applications](https://roletrail-one.vercel.app/?demo)
+- [Technical specification and acceptance criteria](docs/design-brief.md)
+- [Interface design](DESIGN.md)
 
 ## Core features
 
-- Create an account and sign in with email and password or Google using Firebase Authentication.
+- Create an account and sign in with email and password using Firebase Authentication.
 - Save a job with its title, company, location, source link, and salary range.
 - Update saved role details as an application progresses.
 - Compare the saved role description with a personal skill list and inspect the phrase-level overlap.
@@ -46,7 +45,7 @@ The score measures phrase overlap. Roletrail normalizes case and accents, then c
 1. Install Node.js 24.12 or newer. If you use nvm, run `nvm use`.
 2. Run `npm ci`.
 3. Copy `.env.example` to `.env.local` and add the Firebase web app configuration. Without these values, the app opens in demo mode.
-4. Enable Email/Password and Google providers in Firebase Authentication.
+4. Enable Email/Password in Firebase Authentication.
 5. Create a Cloud Firestore database and deploy [`firestore.rules`](firestore.rules) with `firebase deploy --only firestore:rules`.
 6. Run `npm run dev`.
 
@@ -72,12 +71,12 @@ Run `npm test` for the skill-matching tests and `npm run build` to produce the d
 
 ## Design and project brief
 
-The interface follows the product and visual brief in [`docs/design-brief.md`](docs/design-brief.md). No external Figma file was supplied for this project.
+This personal project uses its repository specification and design notes as references. No external Figma file was supplied. Google sign-in is optional and currently disabled on the live site. To enable it in another deployment, configure the Google provider in Firebase and set `VITE_FIREBASE_GOOGLE_SIGN_IN=true` before building.
 
 ## Deployment on Vercel
 
 1. Import the GitHub repository into Vercel and select the Vite framework preset.
 2. Set the Firebase web app variables from [.env.example](.env.example) in Vercel’s production environment. The build command is `npm run build` and the output directory is `dist`.
-3. Enable Email/Password and Google in Firebase Authentication. Add the Vercel hostname to the authorized domains list.
+3. Enable Email/Password in Firebase Authentication. Add the Vercel hostname to the authorized domains list.
 4. Deploy [the Firestore rules](firestore.rules) to the same Firebase project and redeploy Vercel after any environment variable changes.
 5. On the live site, verify sign-in and save a role with each of two test accounts.

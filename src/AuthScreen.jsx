@@ -6,6 +6,7 @@ import {
   signInWithPopup,
 } from "firebase/auth";
 import { auth } from "./auth.js";
+import { googleSignInEnabled } from "./firebase.js";
 
 const errorMessages = {
   "auth/email-already-in-use":
@@ -81,19 +82,23 @@ export default function AuthScreen({ onDemo }) {
       <section className="auth-panel">
         <div className="auth-form-wrap">
           <h1>{mode === "signin" ? "Sign in" : "Create an account"}</h1>
-          <button
-            className="google-button"
-            type="button"
-            onClick={signInWithGoogle}
-            disabled={busy}
-          >
-            Continue with Google
-          </button>
-          <div className="auth-divider">
-            <span />
-            or use your email
-            <span />
-          </div>
+          {googleSignInEnabled && (
+            <>
+              <button
+                className="google-button"
+                type="button"
+                onClick={signInWithGoogle}
+                disabled={busy}
+              >
+                Continue with Google
+              </button>
+              <div className="auth-divider">
+                <span />
+                or use your email
+                <span />
+              </div>
+            </>
+          )}
           <form className="auth-form" onSubmit={submit}>
             <label>
               Email

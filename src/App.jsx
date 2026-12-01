@@ -272,6 +272,7 @@ function JobDialog({ job, onClose, onSave }) {
           <label>
             Role title
             <input
+              type="text"
               name="role"
               value={form.role}
               onChange={update}
@@ -282,6 +283,7 @@ function JobDialog({ job, onClose, onSave }) {
           <label>
             Company
             <input
+              type="text"
               name="company"
               value={form.company}
               onChange={update}
@@ -293,6 +295,7 @@ function JobDialog({ job, onClose, onSave }) {
             <label>
               Location
               <input
+                type="text"
                 name="location"
                 value={form.location}
                 onChange={update}
@@ -302,6 +305,7 @@ function JobDialog({ job, onClose, onSave }) {
             <label>
               Salary range
               <input
+                type="text"
                 name="salary"
                 value={form.salary}
                 onChange={update}
@@ -322,6 +326,7 @@ function JobDialog({ job, onClose, onSave }) {
           <label>
             Job link
             <input
+              type="text"
               name="url"
               value={form.url}
               onChange={update}
@@ -446,6 +451,7 @@ function ProfileDialog({ skills, onClose, onSave }) {
           Add a skill
         </label>
         <input
+          type="text"
           id="new-skill"
           value={value}
           onChange={(event) => setValue(event.target.value)}
@@ -1346,6 +1352,7 @@ function Workspace({ user, onExitDemo }) {
                     <Icon name="search" size={17} />
                     <span className="visually-hidden">Search roles</span>
                     <input
+                      type="search"
                       id="role-search"
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}

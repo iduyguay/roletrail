@@ -1,4 +1,4 @@
-# Roletrail design brief
+# Roletrail technical specification
 
 ## Product
 
@@ -6,24 +6,22 @@ Roletrail helps a job seeker keep a thoughtful record of opportunities, conversa
 
 ## Main flow
 
-1. Open the overview and scan active applications, interviews, and upcoming follow-ups.
+1. Open Applications to scan saved roles and their stages. Open Follow-ups to review overdue and upcoming reminders.
 2. Save a listing with a role, company, location, salary range, and source link.
 3. Move the role through Saved, Applied, Interview, Offer, or Closed.
 4. Search or filter the list when the pipeline grows.
 5. Keep a private note on a role so a follow-up or preparation detail is not lost.
 6. Compare the saved role text with a personal skill list and review the terms behind the match score.
 
-## Visual direction
+## Interface design
 
-The product should feel calm and personal, like a well-kept field notebook. Use warm paper tones, ink-like text, a restrained coral accent, and a serif display face against a practical sans-serif interface. Small monospaced labels provide structure for counts and dates.
-
-Avoid large gradients, excessive rounded cards, generic charts, and decorative imagery. Use company lettermarks and small, quiet status colors. Keep the dashboard dense enough to be useful while giving the role list room to breathe.
+Use system typography, a white work area, a light gray navigation rail, and a rust accent for the primary action. Keep search, stage filtering, and sorting above the application list. Display stages as text controls, and pair overdue dates with a text label. See [the design notes](../DESIGN.md).
 
 ## Responsive behavior
 
-- Desktop: persistent navigation rail, overview metrics, and a compact role table.
-- Tablet: narrow navigation rail and a two-column metric layout.
-- Mobile: hide the navigation rail, keep the add action reachable, and reduce each role to its essential details and stage.
+- Desktop: use a navigation rail and a compact list with separate columns for stage, follow-up, and skill match.
+- Tablet: adapt navigation to the available width and keep list controls accessible.
+- Mobile: move navigation above the workspace and wrap listing controls under the title.
 
 ## Interface states
 
@@ -37,8 +35,8 @@ Avoid large gradients, excessive rounded cards, generic charts, and decorative i
 
 - Give the desktop layout a navigation rail, keep the rail compact on tablets, and hide it on phones. The add button, row actions, profile editor, and insights must still be reachable on phones.
 - Save a role, edit its listing details, change its stage, and remove it. Search by role, company, or location and filter by application stage.
-- Save a private note and a follow-up date. Insights show overdue reminders and dates through the next seven days for open roles.
+- Save a private note and a follow-up date. Follow-ups shows overdue reminders and dates through the next seven days for open roles.
 - Review the matched and missing terms in the skill dialog. Update the profile and check that the score recalculates.
 - In demo mode, reload and check that changes are preserved in the same browser.
-- With Firebase configured, register with email and password, sign out, and sign back in. Test Google sign-in and verify that another account starts with its own role list.
+- With Firebase configured, register with email and password, sign out, and sign back in. Verify that another account starts with its own role list. Test Google sign-in separately when the provider is enabled.
 - Use the production build on phone, tablet, and desktop widths. Check for horizontal overflow and browser console errors.
