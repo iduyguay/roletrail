@@ -119,14 +119,6 @@ function BrandMark() {
   );
 }
 
-function formatToday() {
-  return new Intl.DateTimeFormat("en", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
-}
-
 function formatDate(value) {
   if (!value) return "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
@@ -741,10 +733,6 @@ function JobRow({
   return (
     <article className="job-row">
       <div className="job-main">
-        <div className="job-company">
-          <span aria-hidden="true">{job.initials}</span>
-          {job.company}
-        </div>
         <h3>
           <button
             className="job-title"
@@ -755,13 +743,15 @@ function JobRow({
           </button>
         </h3>
         <p className="job-meta">
-          {[job.location, job.salary].filter(Boolean).join(" · ") ||
-            "Location and salary unspecified"}
+          <strong>{job.company}</strong>
+          {[job.location, job.salary].filter(Boolean).map((detail, index) => (
+            <span key={index}> · {detail}</span>
+          ))}
         </p>
       </div>
       <div className="job-stage">
         <select
-          className={`stage-select stage-${job.stage.toLowerCase()}`}
+          className="stage-select"
           aria-label={`Stage for ${job.role} at ${job.company}`}
           value={job.stage}
           onChange={(event) => onStageChange(job.id, event.target.value)}
@@ -856,6 +846,17 @@ function JobRow({
 
 function App() {
   const [user, setUser] = useState(null);
+  const [demo, setDemo] = useState(() =>
+    new URLSearchParams(location.search).has("demo"),
+  );
+
+  function openDemo(enabled) {
+    const url = new URL(location.href);
+    if (enabled) url.searchParams.set("demo", "");
+    else url.searchParams.delete("demo");
+    history.replaceState(null, "", url);
+    setDemo(enabled);
+  }
   const [authReady, setAuthReady] = useState(!firebaseConfigured);
   const [authError, setAuthError] = useState(false);
 
@@ -900,18 +901,24 @@ function App() {
     );
   if (firebaseConfigured && !authReady)
     return <div className="app-loading">Opening your workspace…</div>;
-  if (firebaseConfigured && !user)
+  if (firebaseConfigured && !user && !demo)
     return (
       <Suspense
         fallback={<div className="app-loading">Opening your workspace…</div>}
       >
-        <AuthScreen />
+        <AuthScreen onDemo={() => openDemo(true)} />
       </Suspense>
     );
-  return <Workspace key={user?.uid ?? "demo"} user={user} />;
+  return (
+    <Workspace
+      key={user?.uid ?? "demo"}
+      user={user}
+      onExitDemo={firebaseConfigured ? () => openDemo(false) : undefined}
+    />
+  );
 }
 
-function Workspace({ user }) {
+function Workspace({ user, onExitDemo }) {
   const uid = user?.uid;
   const [jobsReady, setJobsReady] = useState(!user);
   const [profileReady, setProfileReady] = useState(!user);
@@ -981,12 +988,12 @@ function Workspace({ user }) {
   }, [uid]);
 
   useEffect(() => {
-    if (!firebaseConfigured) saveDemoValue("roletrail-demo-jobs", jobs);
-  }, [jobs]);
+    if (!uid) saveDemoValue("roletrail-demo-jobs", jobs);
+  }, [jobs, uid]);
 
   useEffect(() => {
-    if (!firebaseConfigured) saveDemoValue("roletrail-demo-profile", profile);
-  }, [profile]);
+    if (!uid) saveDemoValue("roletrail-demo-profile", profile);
+  }, [profile, uid]);
 
   useEffect(() => {
     if (activeNav === "Follow-ups") focusWorkspaceHeading("follow-up-title");
@@ -1261,6 +1268,15 @@ function Workspace({ user }) {
             >
               <Icon name="settings" />
             </button>
+            {!user && onExitDemo && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={onExitDemo}
+              >
+                Sign in
+              </button>
+            )}
             {user && (
               <button
                 type="button"
@@ -1276,13 +1292,19 @@ function Workspace({ user }) {
       <main className="page-wrap" id="overview">
         <header className="page-header">
           <div>
-            <p className="workspace-date">
-              <time dateTime={today}>{formatToday()}</time>
-              {!user && <span>Demo · saved in this browser</span>}
-            </p>
             <h1 id="roles-heading" tabIndex={-1}>
               {showAgenda ? "Follow-ups" : "Applications"}
             </h1>
+            {showAgenda ? (
+              <time className="page-context" dateTime={today}>
+                {formatDate(today)}
+              </time>
+            ) : (
+              <p className="page-context">
+                {jobs.length} {jobs.length === 1 ? "role" : "roles"}
+                {!user && " · Demo, saved in this browser"}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -1317,22 +1339,6 @@ function Workspace({ user }) {
         )}
         {!showAgenda && (
           <>
-            <div className="workspace-summary">
-              <span>
-                {jobs.length} {jobs.length === 1 ? "role" : "roles"} tracked
-              </span>
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => openWorkspaceSection("Follow-ups")}
-              >
-                <Icon name="clock" size={17} />
-                {overdueCount
-                  ? `${overdueCount} overdue`
-                  : `${upcomingFollowUps.length} due this week`}
-                <Icon name="arrow" size={16} />
-              </button>
-            </div>
             <section className="roles-section" aria-labelledby="roles-heading">
               <div className="section-heading">
                 <div className="section-tools">

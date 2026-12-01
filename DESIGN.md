@@ -1,9 +1,7 @@
 # Roletrail design
 
-Roletrail uses a dark evergreen navigation bar and warm, pale surfaces. Newsreader gives page titles a distinct voice. DM Sans handles controls and listings. DM Mono is reserved for initials, dates, and counts.
+Roletrail uses system typography, white working surfaces, and a gray navigation rail. Rust marks the primary action, keyboard focus, and the brand. Stage controls use text and a chevron.
 
-Applications is the starting view. The list shows stages and follow-up dates beside role titles. On mobile, listing metadata, controls, and skill overlap wrap onto their own lines. Search, stage filter, and sorting stay together above the list.
+Applications places its title, role count, and add action above a single row of filters. The list begins directly underneath. Each row shows the title, company, stage, follow-up date, skill match, and actions. On mobile, navigation moves above the workspace and listing controls wrap under the title.
 
-Follow-ups groups overdue and upcoming reminders by date and keeps the application summary secondary. The application list links directly to this view. Notes, role details, skill settings, and match breakdowns use dialogs with keyboard focus and clearly labelled actions.
-
-Status colors distinguish application stages. Overdue and error text pairs color with a label. Primary actions use evergreen. The light chartreuse brand mark also highlights overdue counts in navigation.
+Follow-ups groups reminders by date. Forms use native dialog focus behavior and keep the save action visible while fields scroll. Sign-in uses the same typography and controls as the workspace.

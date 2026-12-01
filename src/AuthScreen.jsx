@@ -29,7 +29,7 @@ function BrandMark() {
   );
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({ onDemo }) {
   const [mode, setMode] = useState("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,21 +77,10 @@ export default function AuthScreen() {
           <BrandMark />
           <span>roletrail</span>
         </a>
-        <div className="auth-story-content">
-          <p className="auth-story-title">Organize your job search.</p>
-          <p>
-            Save roles, track stages, and keep notes and follow-ups together.
-          </p>
-        </div>
       </section>
       <section className="auth-panel">
         <div className="auth-form-wrap">
           <h1>{mode === "signin" ? "Sign in" : "Create an account"}</h1>
-          <p className="auth-subtitle">
-            {mode === "signin"
-              ? "Sign in to your Roletrail workspace."
-              : "Create a workspace for your job search."}
-          </p>
           <button
             className="google-button"
             type="button"
@@ -163,6 +152,9 @@ export default function AuthScreen() {
               {mode === "signin" ? "Create an account" : "Sign in"}
             </button>
           </p>
+          <button className="text-button" type="button" onClick={onDemo}>
+            Try the demo
+          </button>
         </div>
       </section>
     </main>
