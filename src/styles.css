@@ -919,6 +919,17 @@ a {
 #insights-title {
   scroll-margin-top: 76px;
 }
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 12px;
+}
+.filter-summary {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .stage-tabs {
   display: flex;
   align-items: center;

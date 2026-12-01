@@ -1011,8 +1011,10 @@ function Workspace({ user }) {
     if (activeNav === "Insights") focusWorkspaceHeading("insights-title");
   }, [activeNav]);
 
+  const searchQuery = query.trim();
+  const hasFilters = Boolean(searchQuery) || activeStage !== "All roles";
   const filteredJobs = useMemo(() => {
-    const search = query.trim().toLowerCase();
+    const search = searchQuery.toLowerCase();
     const records = jobs.filter((job) => {
       const stageMatches =
         activeStage === "All roles" || job.stage === activeStage;
@@ -1035,7 +1037,7 @@ function Workspace({ user }) {
       });
     }
     return records;
-  }, [jobs, activeStage, query, roleOrder]);
+  }, [jobs, activeStage, searchQuery, roleOrder]);
 
   const counts = useMemo(
     () =>
@@ -1085,6 +1087,11 @@ function Workspace({ user }) {
   if (!jobsReady || !profileReady)
     return <main className="app-loading">Loading your workspace…</main>;
 
+  function clearFilters() {
+    setActiveStage("All roles");
+    setQuery("");
+  }
+
   async function addJob(form) {
     const company = form.company.trim();
     const initials = company
@@ -1119,8 +1126,7 @@ function Workspace({ user }) {
         ...current,
       ]);
     }
-    setActiveStage("All roles");
-    setQuery("");
+    clearFilters();
     setShowAddDialog(false);
   }
 
@@ -1281,6 +1287,7 @@ function Workspace({ user }) {
               className={`stage-filter ${activeStage === stage ? "selected" : ""}`}
               type="button"
               key={stage}
+              aria-pressed={activeStage === stage}
               onClick={() => {
                 setActiveStage(stage);
                 openWorkspaceSection("My roles");
@@ -1507,6 +1514,7 @@ function Workspace({ user }) {
                   <Icon name="search" size={17} />
                   <span className="visually-hidden">Search roles</span>
                   <input
+                    id="role-search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search roles"
@@ -1548,6 +1556,25 @@ function Workspace({ user }) {
                 </button>
               ))}
             </div>
+            {hasFilters && (
+              <div className="active-filters">
+                <span className="filter-summary" role="status">
+                  Filters active
+                  {activeStage !== "All roles" && ` · ${activeStage}`}
+                  {searchQuery && ` · “${searchQuery}”`}
+                </span>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  onClick={() => {
+                    clearFilters();
+                    document.getElementById("role-search").focus();
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
             <div className="job-list" aria-live="polite">
               {filteredJobs.length ? (
                 filteredJobs.map((job) => (
@@ -1568,17 +1595,11 @@ function Workspace({ user }) {
                     <Icon name="search" size={22} />
                   </span>
                   <h3>No roles found</h3>
-                  <p>Try another search or choose a different stage.</p>
-                  <button
-                    type="button"
-                    className="button button-quiet"
-                    onClick={() => {
-                      setActiveStage("All roles");
-                      setQuery("");
-                    }}
-                  >
-                    Clear filters
-                  </button>
+                  <p>
+                    {hasFilters
+                      ? "Try another search or choose a different stage."
+                      : "Saved roles will appear here."}
+                  </p>
                 </div>
               )}
             </div>
@@ -1590,8 +1611,7 @@ function Workspace({ user }) {
                 type="button"
                 className="text-button"
                 onClick={() => {
-                  setActiveStage("All roles");
-                  setQuery("");
+                  clearFilters();
                   openWorkspaceSection("My roles");
                 }}
               >
