@@ -1,4 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { initialJobs, stages } from "./data/jobs.js";
 import { initialProfile, readDemoProfile } from "./data/profile.js";
 import { analyzeJob } from "./lib/matchScore.js";
@@ -172,6 +180,23 @@ function JobDialog({ job, onClose, onSave }) {
   }));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const dialogRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const opener = document.activeElement;
+    dialog.showModal();
+    dialog.querySelector('[name="role"]').focus();
+    return () => {
+      dialog.close();
+      if (opener?.isConnected) opener.focus();
+      else document.getElementById("roles-heading")?.focus();
+    };
+  }, []);
+
+  function dismiss() {
+    if (!saving) onClose();
+  }
 
   function update(event) {
     setForm((current) => ({
@@ -185,6 +210,9 @@ function JobDialog({ job, onClose, onSave }) {
     if (saving) return;
     if (!form.company.trim() || !form.role.trim()) {
       setError("Add a company and role before saving.");
+      event.currentTarget.elements[
+        !form.role.trim() ? "role" : "company"
+      ].focus();
       return;
     }
     setError("");
@@ -199,17 +227,17 @@ function JobDialog({ job, onClose, onSave }) {
   }
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+    <dialog
+      ref={dialogRef}
+      className="dialog-backdrop job-modal"
+      aria-labelledby="dialog-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClick={(event) => event.target === event.currentTarget && dismiss()}
     >
-      <section
-        className="dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dialog-title"
-      >
+      <section className="dialog">
         <div className="dialog-heading">
           <div>
             <span className="eyebrow">
@@ -220,7 +248,8 @@ function JobDialog({ job, onClose, onSave }) {
           <button
             className="icon-button"
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
+            aria-disabled={saving}
             aria-label="Close dialog"
           >
             <Icon name="close" />
@@ -238,7 +267,7 @@ function JobDialog({ job, onClose, onSave }) {
               value={form.role}
               onChange={update}
               placeholder="Product Designer"
-              autoFocus
+              aria-required="true"
             />
           </label>
           <label>
@@ -248,6 +277,7 @@ function JobDialog({ job, onClose, onSave }) {
               value={form.company}
               onChange={update}
               placeholder="Company name"
+              aria-required="true"
             />
           </label>
           <div className="form-row">
@@ -321,22 +351,23 @@ function JobDialog({ job, onClose, onSave }) {
             <button
               className="button button-quiet"
               type="button"
-              onClick={onClose}
+              onClick={dismiss}
+              aria-disabled={saving}
             >
               Cancel
             </button>
             <button
               className="button button-primary"
               type="submit"
-              disabled={saving}
+              aria-disabled={saving}
             >
-              {job ? "Update role" : "Save role"}{" "}
+              {saving ? "Saving…" : job ? "Update role" : "Save role"}{" "}
               <Icon name="arrow" size={16} />
             </button>
           </div>
         </form>
       </section>
-    </div>
+    </dialog>
   );
 }
 
@@ -746,6 +777,7 @@ function JobRow({
   onViewMatch,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef(null);
 
   return (
     <article className="job-row">
@@ -791,6 +823,7 @@ function JobRow({
             className="icon-button"
             type="button"
             aria-label={`Actions for ${job.role} at ${job.company}`}
+            ref={menuTrigger}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
@@ -801,6 +834,7 @@ function JobRow({
               <button
                 type="button"
                 onClick={() => {
+                  menuTrigger.current.focus();
                   onEdit(job);
                   setMenuOpen(false);
                 }}
