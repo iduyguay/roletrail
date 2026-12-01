@@ -19,7 +19,7 @@ The interface will use a restrained editorial style: warm neutral surfaces, deep
 - Sort roles by the next follow-up or company name. Closed roles and roles without a follow-up appear at the end of the follow-up view.
 - Search and filter saved jobs by application stage.
 - View an overview of application activity and upcoming follow-ups.
-- See overdue and upcoming follow-ups for the next seven days, then open a role's note and reminder directly from Insights.
+- Review overdue and upcoming follow-ups in separate groups in Insights. Open a role to reschedule or clear its reminder while keeping the note.
 - Keep each user's application data private to that account with Firestore rules.
 - Try the demo workspace without an account; demo changes stay in the current browser.
 

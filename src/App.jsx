@@ -133,7 +133,6 @@ function localDateKey(date = new Date()) {
 }
 
 function followUpLabel(value, today) {
-  if (value < today) return "Overdue";
   if (value === today) return "Today";
   const tomorrow = new Date(`${today}T12:00:00`);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -667,32 +666,26 @@ function InsightsPanel({
         </article>
       </div>
       <section className="follow-up-panel" aria-labelledby="follow-up-title">
-        <div className="follow-up-heading">
-          <div>
-            <span className="insight-label">A gentle nudge</span>
-            <h3 id="follow-up-title">Coming up next</h3>
-          </div>
-          <span className="insights-total">Next 7 days</span>
-        </div>
+        <h3 id="follow-up-title">Follow-ups</h3>
         {upcomingFollowUps.length ? (
-          <ul className="follow-up-list">
-            {upcomingFollowUps.map((job) => (
-              <li key={job.id}>
-                <button type="button" onClick={() => onOpenNote(job)}>
-                  <span className="follow-up-company">{job.company}</span>
-                  <span className="follow-up-role">{job.role}</span>
-                  <span
-                    className={`follow-up-date ${job.followUp < today ? "overdue" : ""}`}
-                  >
-                    {followUpLabel(job.followUp, today)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <FollowUpGroup
+              title="Overdue"
+              jobs={upcomingFollowUps.filter((job) => job.followUp < today)}
+              today={today}
+              overdue
+              onOpenNote={onOpenNote}
+            />
+            <FollowUpGroup
+              title="Today and the next 7 days"
+              jobs={upcomingFollowUps.filter((job) => job.followUp >= today)}
+              today={today}
+              onOpenNote={onOpenNote}
+            />
+          </>
         ) : (
           <p className="follow-up-empty">
-            Nothing due this week. Add a follow-up when you’re ready.
+            No follow-ups due in the next 7 days.
           </p>
         )}
       </section>
@@ -701,6 +694,36 @@ function InsightsPanel({
         description. They describe text overlap only.
       </p>
     </section>
+  );
+}
+
+function FollowUpGroup({ title, jobs, today, overdue = false, onOpenNote }) {
+  if (!jobs.length) return null;
+
+  return (
+    <div className="follow-up-group">
+      <h4>{title}</h4>
+      <ul className="follow-up-list">
+        {jobs.map((job) => (
+          <li key={job.id}>
+            <button type="button" onClick={() => onOpenNote(job)}>
+              <span className="follow-up-company">{job.company}</span>
+              <span className="follow-up-role">{job.role}</span>
+              <time
+                className={
+                  overdue ? "follow-up-date overdue" : "follow-up-date"
+                }
+                dateTime={job.followUp}
+              >
+                {overdue
+                  ? formatDate(job.followUp)
+                  : followUpLabel(job.followUp, today)}
+              </time>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -1650,6 +1673,16 @@ function NoteDialog({ job, onClose, onSave }) {
             onChange={(event) => setFollowUp(event.target.value)}
           />
         </label>
+        {followUp && (
+          <button
+            className="text-button clear-follow-up"
+            type="button"
+            disabled={saving}
+            onClick={() => setFollowUp("")}
+          >
+            Clear follow-up date
+          </button>
+        )}
         {error && (
           <p className="form-error" role="alert">
             {error}
