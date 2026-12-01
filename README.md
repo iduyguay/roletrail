@@ -2,6 +2,8 @@
 
 Roletrail is a job search workspace for saving job listings, understanding how they fit a candidate's skills, and tracking every application from first review to final decision.
 
+[Open Roletrail on Vercel](https://roletrail-one.vercel.app)
+
 ## Product direction
 
 The app is designed for people applying to multiple roles at once. It brings saved listings, a clear match breakdown, follow-up dates, and application stages into one focused workspace. The design brief is in [`docs/design-brief.md`](docs/design-brief.md).
@@ -19,7 +21,7 @@ The interface will use a restrained editorial style: warm neutral surfaces, deep
 - Sort roles by the next follow-up or company name. Closed roles and roles without a follow-up appear at the end of the follow-up view.
 - Search and filter saved jobs by application stage.
 - View an overview of application activity and upcoming follow-ups.
-- Review overdue and upcoming follow-ups in separate groups in Insights. Open a role to reschedule or clear its reminder while keeping the note.
+- Review overdue and upcoming follow-ups in separate groups in Follow-ups. Open a role to reschedule or clear its reminder while keeping the note.
 - Keep each user's application data private to that account with Firestore rules.
 - Try the demo workspace without an account; demo changes stay in the current browser.
 
