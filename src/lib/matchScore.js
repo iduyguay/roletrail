@@ -1,7 +1,7 @@
 function normalize(value) {
   return value
+    .normalize("NFKD")
     .toLowerCase()
-    .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\.(?![\p{L}\p{N}])/gu, " ")
     .replace(/[^\p{L}\p{N}+#.]+/gu, " ")

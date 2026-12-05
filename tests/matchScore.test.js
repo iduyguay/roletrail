@@ -44,3 +44,20 @@ test("preserves the leading dot in .NET", () => {
     missingSkills: ["NET"],
   });
 });
+
+test("matches full-width technical terms copied from listings", () => {
+  assert.deepEqual(
+    analyzeJob("Skills: Ｒｅａｃｔ, Ｎｏｄｅ．ｊｓ and Ｃ＋＋.", [
+      "React",
+      "Node.js",
+      "C++",
+      "Ｃ＋＋",
+      "Java",
+    ]),
+    {
+      score: 75,
+      matchedSkills: ["React", "Node.js", "C++"],
+      missingSkills: ["Java"],
+    },
+  );
+});
